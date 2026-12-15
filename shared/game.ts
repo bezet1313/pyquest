@@ -7,7 +7,9 @@ export const levelFor = (xp: number) => Math.min(MAX_LEVEL, Math.floor(xp / XP_P
 export const requiredHits = (total: number) => Math.ceil((total * 2) / 3);
 export const perfectBonus = (points: number) => Math.round(points / 4);
 
-export type Answer = string | number[];
+export const MAX_STDOUT_LENGTH = 4096;
+export type CodeAnswer = { stdout: string; failed: boolean };
+export type Answer = string | number[] | CodeAnswer;
 export type Attempt = {
   attemptId: string;
   playerId: number;
@@ -24,9 +26,25 @@ export type Receipt = {
   score: number;
 };
 
-// The introductory exercise explicitly asks for one print call with one
-// literal. Check that small grammar, never execute a submitted program.
-function matchesPrintExercise(code: string, expected: string | undefined) {
+// Keep source code and interpreter diagnostics on the device. Python counts
+// Unicode code points, but the payload limit is in JavaScript UTF-16 units.
+export function codeAnswer(result: { stdout: string; truncated: boolean; error?: unknown }): CodeAnswer {
+  return {
+    stdout: result.stdout.slice(0, MAX_STDOUT_LENGTH),
+    failed: result.error != null || result.truncated || result.stdout.length > MAX_STDOUT_LENGTH,
+  };
+}
+
+function isCodeAnswer(value: Answer): value is CodeAnswer {
+  return typeof value === "object" && value !== null && !Array.isArray(value) &&
+    Object.keys(value).length === 2 && typeof value.failed === "boolean" &&
+    typeof value.stdout === "string" && value.stdout.length <= MAX_STDOUT_LENGTH;
+}
+
+// Saved 1.1 attempts for the only code question then available contain a
+// string. Preserve their original scoring on retry without running any code.
+const LEGACY_PRINT_ID = "hw-q3";
+function matchesLegacyPrint(code: string, expected: string | undefined) {
   const lines = code.split(/\r?\n/).filter(line => !/^\s*(#.*)?$/.test(line));
   if (lines.length !== 1 || !expected) return false;
   const call = /^print[ \t]*\([ \t]*(["'])([^"'\\]*)\1[ \t]*\)[ \t]*;?[ \t]*(?:#.*)?$/.exec(lines[0]);
@@ -40,7 +58,12 @@ export function isCorrect(q: Question, answer: Answer): boolean {
     case "fill":
       return typeof answer === "string" && Boolean(q.correctFill?.some(f => answer.trim() === f.trim()));
     case "code":
-      return typeof answer === "string" && matchesPrintExercise(answer, q.expectedOutput);
+      if (typeof answer === "string") {
+        return q.id === LEGACY_PRINT_ID && matchesLegacyPrint(answer, q.expectedOutput);
+      }
+      // Match evaluate.py: remove one final LF, preserving spaces and blank lines.
+      return isCodeAnswer(answer) && !answer.failed &&
+        answer.stdout.replace(/\n$/, "") === q.expectedOutput;
     case "order":
       return Array.isArray(answer) && answer.length === q.correctOrder?.length &&
         answer.every((id, i) => id === q.correctOrder?.[i]);
@@ -68,7 +91,10 @@ export function evaluateAttempt(attempt: Attempt) {
           answer.some(item => !Number.isInteger(item) || item < 0 || item >= size)) {
         throw new Error("Nieprawidłowe ułożenie linii");
       }
+    } else if (q.type === "code" && typeof answer !== "string") {
+      if (!isCodeAnswer(answer)) throw new Error("Nieprawidłowy wynik programu");
     } else if (typeof answer !== "string" || !answer.trim() || answer.length > 2048 ||
+        (q.type === "code" && q.id !== LEGACY_PRINT_ID) ||
         (q.type === "quiz" && !q.options?.some(opt => opt.id === answer))) {
       throw new Error("Nieprawidłowa odpowiedź");
     }

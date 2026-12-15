@@ -9,7 +9,7 @@ function get(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function set(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { /* session remains in memory */ }
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
 }
 function remove(key: string) {
   try { localStorage.removeItem(key); } catch { /* storage disabled */ }
@@ -86,9 +86,30 @@ export function finishDraft(draft: Draft) {
   if (getPlayerId() === draft.playerId && getLastLesson()?.lessonId === draft.lessonId) clearLastLesson();
 }
 
+// Practice is local to this player and does not change campaign scores.
+const labKey = (playerId: number, id: string) => `pyquest_lab_${playerId}_${id}`;
+export function loadProgram(playerId: number, id: string) {
+  return get(labKey(playerId, id));
+}
+export function saveProgram(playerId: number, id: string, code: string) {
+  return set(labKey(playerId, id), code);
+}
+export function completedMissions(playerId: number) {
+  return curriculum.flatMap(c => c.lessons.map(l => l.id))
+    .filter(id => get(labKey(playerId, id) + "_passed") === "1");
+}
+export function passMission(playerId: number, id: string) {
+  return set(labKey(playerId, id) + "_passed", "1");
+}
+
 export function clearProgress(playerId: number) {
+  remove(labKey(playerId, "scratch"));
   for (const chapter of curriculum) {
-    for (const lesson of chapter.lessons) remove(draftKey(playerId, lesson.id));
+    for (const lesson of chapter.lessons) {
+      remove(draftKey(playerId, lesson.id));
+      remove(labKey(playerId, lesson.id));
+      remove(labKey(playerId, lesson.id) + "_passed");
+    }
   }
   clearLastLesson();
   // Obsolete unscoped counters from 1.0 are no longer read.

@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+  // This frame has an opaque origin. Only the game creates the private port.
+  addEventListener("message", function start(event) {
+    if (event.source !== parent || !event.ports[0]) return;
+    removeEventListener("message", start);
+    const port = event.ports[0];
+    const { bootstrap, asm, workerSource, ...payload } = event.data;
+    let worker;
+    function closeWorker() {
+      worker?.terminate();
+      port.close();
+    }
+    function fail() {
+      port.postMessage({ type: "failed" });
+      closeWorker();
+    }
+    try {
+      const file = new Blob([bootstrap, "\n", asm, "\n", workerSource], {type: "text/javascript"});
+      const url = URL.createObjectURL(file);
+      worker = new Worker(url);
+      URL.revokeObjectURL(url);
+      worker.onerror = fail;
+      worker.onmessage = ({ data }) => {
+        port.postMessage(data);
+        if (data.type !== "running") closeWorker();
+      };
+      port.onmessage = closeWorker;
+      addEventListener("pagehide", closeWorker, {once: true});
+      worker.postMessage(payload);
+    } catch { fail(); }
+  });
+</script>

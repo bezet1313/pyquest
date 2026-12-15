@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { eq, sql } from "drizzle-orm";
 import express from "express";
 import { lessonAttempts, lessonProgress, players } from "../shared/schema";
-import { levelFor } from "../shared/game";
+import { levelFor, type Answer } from "../shared/game";
 
 // Storage connects on import. Do not touch the developer's data.db.
 process.env.PYQUEST_DB_PATH = ":memory:";
@@ -38,8 +38,8 @@ async function request(path: string, method = "GET", data?: unknown, expected = 
 }
 
 const newPlayer = () => request("/players", "POST", { name: "Tester", avatar: "🧙" });
-const perfect = ["b", "print", "print ('Ala')"];
-function attempt(playerId: number, answers = perfect, lessonId = "hello-world") {
+const perfect = ["b", "print", { stdout: "Ala\n", failed: false }];
+function attempt(playerId: number, answers: Answer[] = perfect, lessonId = "hello-world") {
   return { playerId, lessonId, attemptId: randomUUID(), answers };
 }
 
@@ -75,6 +75,27 @@ test("server scores answers, deduplicates retries, pays only improvements and co
   assert.equal(profile.totalXp, next.totalXp);
   assert.equal(profile.level, levelFor(next.totalXp));
   assert.deepEqual(JSON.parse(profile.completedLessons), ["hello-world", "variables"]);
+});
+
+test("the API accepts only bounded code results and respects execution failure", async () => {
+  const { id } = await newPlayer();
+  const output = { stdout: "Ala\n", failed: false };
+  for (const answers of [
+    [output, "print", output], ["b", output, output],
+    ["b", "print", { ...output, code: "x" }], ["b", "print", { stdout: "Ala" }],
+    ["b", "print", { ...output, failed: "false" }],
+    ["b", "print", { ...output, stdout: "🐍".repeat(2048) + "!" }],
+  ]) {
+    await request("/progress", "POST", { ...attempt(id), answers }, 400);
+  }
+  assert.deepEqual(await request("/progress/" + id), []);
+  const failed = attempt(id, ["b", "print", { ...output, failed: true }]);
+  const receipt = await request("/progress", "POST", failed);
+  assert.equal(receipt.completed, false);
+  assert.equal(receipt.awardedXp, 0);
+  await request("/progress", "POST", { ...failed, answers: perfect }, 409);
+  const passed = await request("/progress", "POST", attempt(id));
+  assert.equal(passed.awardedXp, 56);
 });
 
 test("incomplete or invalid requests cannot award XP, failed attempts are recorded", async () => {

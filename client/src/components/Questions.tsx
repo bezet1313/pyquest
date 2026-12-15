@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/data/curriculum";
-import { isCorrect, type Answer } from "@shared/game";
+import { PythonPanel } from "./PythonPanel";
+import { codeAnswer, isCorrect, type Answer } from "@shared/game";
 import "../questions.css";
 
 type QuestionProps = {
@@ -91,7 +92,7 @@ function Correction({ q }: { q: Question }) {
 
 function QuestionAttempt({ q, onAnswer, initialCode, onCodeChange }: QuestionProps) {
   const [options] = useState(() => shuffled(q.options ?? []));
-  const [value, setValue] = useState(q.type === "code" ? initialCode ?? q.codeTemplate ?? "" : "");
+  const [value, setValue] = useState("");
   const [answer, reveal] = useState<Answer | null>(null);
   const revealed = answer !== null;
   const correct = revealed && isCorrect(q, answer);
@@ -163,33 +164,23 @@ function QuestionAttempt({ q, onAnswer, initialCode, onCodeChange }: QuestionPro
 
       {q.type === "code" && (
         <>
-          <textarea
-            className="code-editor"
-            aria-label="Kod Pythona"
-            value={value}
-            onChange={e => {
-              setValue(e.target.value);
-              onCodeChange(e.target.value);
-            }}
-            rows={5}
-            spellCheck={false}
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            maxLength={2048}
+          <PythonPanel
+            initialCode={initialCode ?? q.codeTemplate ?? ""}
+            onCodeChange={onCodeChange}
             readOnly={revealed}
-            data-testid="input-code"
+            checks={[{ label: "Wynik programu", expected: q.expectedOutput! }]}
+            onSubmit={output => reveal(codeAnswer(output))}
           />
           {q.hint && <p className="hint-text">{q.hint}</p>}
         </>
       )}
 
-      {!revealed && (q.type === "fill" || q.type === "code") && (
+      {!revealed && q.type === "fill" && (
         <button
           className="btn-check"
           onClick={() => reveal(value)}
           disabled={!value.trim()}
-          data-testid={q.type === "fill" ? "button-check" : "button-check-code"}
+          data-testid="button-check"
         >
           ✦ Sprawdź kod
         </button>

@@ -1,0 +1,111 @@
+.app-shell.lab-shell { max-width: 760px; }
+.lab-main, .lab-intro, .py-panel, .py-tests {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.lab-main { padding: clamp(12px, 4vw, 26px); gap: 18px; }
+.lab-intro { gap: 6px; overflow-wrap: anywhere; }
+.lab-intro h1 { font-size: 1.65rem; font-weight: 700; }
+.lab-eyebrow, .lab-select, .py-console-title {
+  color: #e7b763;
+  letter-spacing: .075em;
+  font: 600 12px/1.5 var(--font-display);
+  text-transform: uppercase;
+}
+.lab-select select, .py-stdin textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  color: var(--color-text);
+  background: #191218;
+  border: 1px solid #55404b;
+  border-radius: var(--radius-md);
+  font: 16px/1.5 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lab-select select { text-overflow: ellipsis; }
+.lab-main summary, .py-stdin summary, button.lab-link {
+  cursor: pointer;
+  padding: 9px 0;
+  color: #eac578;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.lab-main details[open] summary, .py-stdin[open] summary { color: #ffdb9a; }
+.lab-intro details, .lab-solution, .py-stdin, .lab-note {
+  color: #cab7ad;
+  font-size: var(--text-sm);
+}
+.lab-solution pre {
+  padding: 14px;
+  background: #120e15;
+  color: #a5e8a9;
+  border-left: 2px solid #6fae84;
+  font: 14px/1.7 var(--font-mono);
+  overflow-x: auto;
+  white-space: pre;
+}
+.lab-navigation { display: flex; justify-content: space-between; gap: 12px; }
+.lab-navigation .lab-link:last-child:not(:first-child) { margin-left: auto; }
+.theory-code-block .lab-link { width: 100%; }
+button.lab-link:hover { text-decoration: underline; }
+button.resume-banner.lab-banner {
+  background: linear-gradient(110deg, #10271e, #0b1010);
+  border-color: #214833;
+  border-left-color: #73e5a0;
+  color: #98e3b2;
+}
+button.lab-banner .resume-banner-label { color: #98e3b2; }
+button.lab-banner:hover { border-color: #73e5a0; }
+.py-panel { width: 100%; gap: 8px; }
+.py-stdin textarea { font-family: var(--font-mono); }
+.py-buttons, .py-buttons button, .py-row { display: flex; align-items: center; gap: 7px; }
+.py-buttons button {
+  flex: 1;
+  min-height: 44px;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: var(--radius-md);
+}
+.py-buttons .py-run { background: #99e6b3; color: #10251c; }
+.py-buttons .py-stop { background: #ffb6a8; color: #301115; }
+.py-buttons .py-check { background: #ebbb64; color: #2d1600; }
+.py-buttons .py-reset { flex: 0 0 44px; border: 1px solid #70505c; }
+.py-buttons button:disabled { opacity: .46; cursor: default; }
+.py-buttons button:hover:not(:disabled) { filter: brightness(1.13); }
+.py-console {
+  padding: 14px;
+  line-height: 1.55;
+  font-size: var(--text-sm);
+  color: #c4b8bd;
+  overflow-wrap: anywhere;
+  border: 1px solid #383037;
+  background: #100d12;
+  border-radius: var(--radius-md);
+}
+.py-console-title { margin-bottom: 5px; }
+.py-console pre {
+  color: #e6deea;
+  font: 14px/1.5 var(--font-mono);
+  max-height: 14rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.py-tests { margin-top: 8px; }
+.py-tests > div { border-top: 1px solid #3b2c37; padding-top: 9px; }
+.py-tests .py-row { font-weight: 600; }
+.py-tests span:not(.sr-only) { display: block; font-size: .82rem; margin-top: 4px; }
+.py-pass { color: #94e5b3; }
+.py-error { color: #ffac9e; }
+@media (max-width: 380px) {
+  .lab-shell .topbar { padding-inline: 10px; gap: 6px; }
+  .lab-shell .topbar-title { font-size: 11px; }
+  .py-buttons { gap: 4px; }
+  .py-buttons button { font-size: .9rem; }
+}
