@@ -105,6 +105,7 @@ export function passMission(playerId: number, id: string) {
 
 export function clearProgress(playerId: number) {
   clearArena(playerId);
+  remove("pyquest_rpg2_" + playerId);
   remove(labKey(playerId, "scratch"));
   for (const chapter of curriculum) {
     for (const lesson of chapter.lessons) {

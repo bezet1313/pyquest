@@ -1,0 +1,121 @@
+.qpack {
+  --gold: var(--q-gold, #ffd67c);
+  --mint: var(--q-mint, #77e3bc);
+  --panel: var(--q-panel, #142332);
+  --line: #345062;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  color: #bed0da;
+  font: 14px/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.qpack .qpack-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+}
+.qpack-panel, .qpack .qpack-row {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 12px;
+}
+.qpack h3, .qpack strong {
+  font: 700 15px/1.25 system-ui, sans-serif;
+  color: #f5efd7;
+  letter-spacing: 0;
+}
+.qpack > h3 { margin-top: 6px; }
+.qpack .qpack-heading, .qpack .qpack-path, .qpack-heading b, .qpack dt, .qpack-command {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qpack .qpack-heading { flex-wrap: wrap; gap: 5px 12px; margin-bottom: 8px; }
+.qpack-heading span, .qpack-heading b, .qpack-path span { font: 700 13px/1.35 var(--mono); }
+.qpack-heading b, .qpack-path span { color: var(--gold); margin-left: auto; }
+.qpack-combat, .qpack-attributes {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.qpack-combat div { padding: 7px 2px; background: #0c1926; border-radius: 5px; text-align: center; }
+.qpack-combat dt { justify-content: center; font-size: 13px; gap: 4px; }
+.qpack-combat div:nth-child(1) svg { color: #ff94a0; }
+.qpack-combat div:nth-child(2) svg { color: #ffc184; }
+.qpack-combat div:nth-child(3) svg { color: #87cffa; }
+.qpack-combat dd { font: 700 16px/1.5 var(--mono); color: #f5efd7; }
+.qpack-attributes {
+  margin: 10px 0 4px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  gap: 4px 14px;
+}
+.qpack-attributes div { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; gap: 4px; }
+.qpack-attributes dd { font: 700 14px/1.4 var(--mono); color: #f5efd7; }
+.qpack details { font-size: 13px; }
+.qpack summary { display: flex; align-items: center; gap: 4px; color: var(--mint); cursor: pointer; padding: 7px 0; }
+.qpack summary::-webkit-details-marker { display: none; }
+.qpack details[open] summary svg { transform: rotate(90deg); }
+.qpack button {
+  text-align: left;
+  border-radius: 6px;
+  width: 100%;
+  color: inherit;
+  touch-action: manipulation;
+}
+.qpack button:disabled { cursor: default; opacity: 1; }
+.qpack button:focus-visible, .qpack summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.qpack button:enabled:hover, .qpack button:enabled:active { background: #20394a; }
+.qpack .qpack-row {
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr);
+  gap: 5px 10px;
+  align-content: start;
+}
+.qpack-row > svg, .qpack-copy small { color: var(--gold); }
+.qpack-copy { display: grid; justify-items: start; gap: 3px; font-size: 13px; }
+.qpack-copy small { text-transform: uppercase; font: 700 11px/1.3 var(--mono); letter-spacing: .07em; }
+.qpack-bonus { display: flex; gap: 3px 12px; flex-wrap: wrap; color: var(--mint); font-weight: 600; }
+.qpack-loss { color: #ffa39e; }
+.qpack-action { grid-column: 2; }
+.qpack-command {
+  margin-top: 3px;
+  color: var(--mint);
+  font: 600 13px/1.4 var(--mono);
+  background: #0b1c28;
+  padding: 5px 8px;
+  border: 1px solid #38675f;
+  border-radius: 4px;
+  max-width: 100%;
+}
+.qpack .qpack-path { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 3px; }
+.qpack ol { list-style: none; }
+.qpack li { position: relative; }
+.qpack li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  width: 2px;
+  left: 17px;
+  top: 24px;
+  height: 100%;
+  background: var(--line);
+  pointer-events: none;
+}
+.qpack li button { padding: 10px 4px; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+.qpack li:last-child button { padding-bottom: 3px; }
+.qpack-node {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: #0b1c28;
+}
+.qpack-ready .qpack-node { color: var(--gold); border-color: currentColor; }
+.qpack-state { font-size: 12px; color: #adc1ce; margin-top: 2px; }
+.qpack .qpack-known .qpack-node, .qpack .qpack-known:not(:last-child)::before { color: #0b1c28; background: var(--mint); }
+.qpack-known .qpack-state { color: var(--mint); }

@@ -216,7 +216,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         try:
             smoke(browser.new_page(viewport={"width": 390, "height": 844}), base_url)
-            bundle = Path(__file__).resolve().parents[1] / "dist" / "PyQuest_1.3_beta_offline.html"
+            bundle = Path(__file__).resolve().parents[1] / "dist" / "PyQuest_2.0_offline.html"
             if bundle.exists():
                 offline_smoke(browser.new_page(offline=True, viewport={"width": 320, "height": 700}), bundle)
         finally:

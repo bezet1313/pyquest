@@ -1,0 +1,159 @@
+.quest, .q-link {
+  --q-gold:#ffda88; --q-mint:#88e8c1; --q-line:#324959;
+  --q-panel:#142332; --q-faint:#acc2d1; --color-primary:#ffda88;
+  --font-mono:ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color:#faf2db; font:16px/1.45 system-ui,sans-serif;
+}
+.quest {
+  min-height:100dvh; position:relative; isolation:isolate;
+  background:radial-gradient(ellipse at 42% 0%, #183149 0%, #0c1929 46%, #080f1c 100%);
+  padding:0 clamp(10px,2.4vw,36px) max(22px,env(safe-area-inset-bottom));
+}
+.q-link, .q-top, .q-logo, .q-tabs, .q-tabs button, .q-title, .q-vitals, .q-vitals>*, .q-play,
+.q-objective, .q-row, .q-row button, .q-enemy, .q-library small, .q-library h2, .q-guide h2,
+.q-guide summary, .q-warning p, .q-stop, .q-points>div { display:flex; align-items:center; gap:8px }
+.q-link {
+  margin-bottom:16px; width:100%; text-align:left; gap:14px; padding:14px 18px; border-radius:8px;
+  background:linear-gradient(112deg,#18364a,#112434); border:1px solid #598980; color:var(--q-gold);
+}
+.q-link span {flex:1}
+.q-link small {display:block; color:var(--q-mint); font-size:14px}
+.q-shell {max-width:1160px; margin:auto}
+.q-top {min-height:60px; gap:10px}
+.q-top button {padding:10px; margin-left:-6px}
+.q-top>b, .q-kicker {font:700 14px/1.3 var(--font-mono); color:var(--q-mint); white-space:nowrap}
+.q-logo {font:bold 23px/1.3 Georgia,serif; color:var(--q-gold); letter-spacing:-.03em}
+.q-logo span {font:700 13px/1.25 var(--font-mono); background:#ffda88; color:#152032; padding:2px 6px; border-radius:3px}
+.q-name {margin-left:auto; font-size:14px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.q-tabs {
+  gap:4px; background:#0b1524; border:1px solid var(--q-line); padding:4px; border-radius:9px;
+  margin-bottom:18px;
+}
+.q-tabs button {
+  position:relative; justify-content:center; flex:1; min-height:44px; border-radius:5px;
+  font-size:15px; color:var(--q-faint); font-weight:600; padding:6px 0;
+}
+.q-tabs button[aria-pressed=true] {background:#234251; color:var(--q-mint); box-shadow:inset 0 -2px #70cba6}
+.q-tabs sup {font:700 12px/1.4 var(--font-mono); border-radius:4px; min-width:17px; color:#132735; background:var(--q-gold); top:0}
+.q-layout {display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); align-items:start; gap:24px}
+.q-left,.q-right,.q-console,.q-actions {min-width:0}
+.q-left {position:sticky; top:10px}
+.q-title {justify-content:space-between; margin:0 0 11px}
+.q-title h1,.q-intro h1 {font:bold clamp(20px,2.5vw,30px)/1.25 Georgia,serif; letter-spacing:0}
+.q-title span {font:600 14px/1.2 var(--font-mono); color:var(--q-faint)}
+.q-frame {border:1px solid #5b7782; outline:2px solid #080f1c; border-radius:8px; overflow:hidden; background:#10192d; box-shadow:0 8px 18px #03081650}
+.q-vitals {justify-content:space-between; gap:4px; padding:10px 14px; background:#162539; border-top:1px solid var(--q-line); font:700 15px/1.4 var(--font-mono)}
+.q-vitals>* {gap:6px; color:#ff9899}
+.q-vitals>span:nth-child(2) {color:#b4adff}
+.q-vitals>span:nth-child(3) {color:var(--q-mint)}
+.q-vitals>span:last-child {color:var(--q-gold)}
+.q-objective {font-weight:650; color:var(--q-gold); font-size:16px; padding:14px 0 6px}
+.q-enemy {padding-top:10px; justify-content:space-between; font-size:14px; color:var(--q-faint)}
+.q-enemy b {font-family:var(--font-mono); color:var(--q-mint)}
+.q-enemy span:nth-child(2) b {color:#ff9797}
+.q-enemy span:nth-child(3) b {color:var(--q-gold)}
+.q-log {overflow-wrap:anywhere; white-space:pre-wrap; color:#c2d6e5; max-height:172px; overflow:auto; font-size:15px}
+.q-log.is-error,.q-unsaved {color:#ffac9f}
+.q-console,.q-library,.q-guide {
+  padding:18px; border:1px solid var(--q-line); border-radius:10px; background:#112033; box-shadow:0 10px 26px #05091246;
+}
+.quest .py-editor {border-color:#3a5064; background:#08131f}
+.quest .py-editor:focus-within {border-color:var(--q-mint); box-shadow:none}
+.quest .py-editor-bar {background:#1b3043; border-color:#324959}
+.quest .py-editor-bar span {color:var(--q-mint); font-weight:700}
+.quest .py-editor-tools button {border-color:#354e61; color:#d5e8f3}
+.quest .py-editor-gutter {border-color:#233846; background:#0f1d2b; color:#8ca9bb}
+.quest .py-editor-body {height:203px}
+.q-play {
+  margin-top:12px; width:100%; border-radius:6px; background:var(--q-gold); color:#142134;
+  justify-content:center; min-height:47px; font-size:16px; font-weight:750;
+  box-shadow:inset 0 -3px #c28f48;
+}
+.quest button {touch-action:manipulation}
+.quest button:disabled:not(.qpack button) {opacity:.55; cursor:default}
+.quest button:enabled:active {transform:translateY(1px)}
+.quest button:enabled:hover,.q-link:hover {filter:brightness(1.13)}
+.q-stop {color:#ffac9f; justify-content:center; width:100%; padding:8px}
+.q-console fieldset {border:0; margin-top:18px; min-width:0}
+.q-console legend {color:var(--q-faint); font-size:14px; font-weight:500; margin-bottom:8px}
+.q-row {gap:6px; flex-wrap:wrap}
+.q-row+.q-row {margin-top:7px}
+.q-row button, .q-dir select, .q-guide button, .q-warning button, .q-shop button {
+  background:#1b3146; border:1px solid #36526a; border-radius:6px; min-height:42px;
+  flex:1 0 auto; justify-content:center; padding:5px 9px; font-size:14px; font-weight:550; color:#e7f2fa;
+}
+.q-dir button,.q-dir select,.q-guide button {color:var(--q-mint)}
+.q-dir select {
+  color-scheme:dark; appearance:none; padding:4px 12px 4px 6px; font-size:16px; text-align:center;
+  background:#1b3146 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2388e8c1' stroke-width='2'/%3E%3C/svg%3E") right 7px center/10px 7px no-repeat;
+}
+.q-actions {position:relative}
+.q-actions.more-lines {--q-edit-height:170px}
+.q-undo {position:absolute; z-index:1; right:94px; top:3px; height:34px; padding:0 10px; font-size:14px; color:var(--q-gold)}
+.q-examples>small {display:block; color:var(--q-faint); margin:7px 0}
+.q-types button {font:14px/1.4 var(--font-mono); flex:1 1 43%; gap:6px}
+.q-types b {color:var(--q-mint)}
+.q-shop {display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px}
+.q-shop b {color:var(--q-gold); grid-column:1/-1}
+.q-shop small {display:block; color:var(--q-mint)}
+.q-warning {background:#362c21; border:1px solid #c0894a; color:var(--q-gold); border-radius:6px; margin-top:10px; padding:12px}
+.q-warning svg {flex:none}
+.q-warning>div {display:flex; margin-top:12px; gap:8px}
+.q-warning button:first-child {color:#142134; background:var(--q-gold)}
+.q-guide,.q-library {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; color:#cfdee8}
+.q-guide h2,.q-library h2 {font:700 20px/1.3 Georgia,serif; color:var(--q-gold)}
+.q-guide h2:not(:first-child) {margin-top:10px}
+.q-guide details {border-top:1px solid var(--q-line); padding-top:8px}
+.q-guide summary {justify-content:space-between; min-height:38px; cursor:pointer; font-weight:650; color:#f6efd4}
+.q-guide summary::-webkit-details-marker {display:none}
+.q-guide details[open] svg {transform:rotate(180deg)}
+.q-guide pre {background:#08131f; color:var(--q-mint); margin:10px 0; padding:10px; border-radius:6px; font:14px/1.6 var(--font-mono)}
+.q-points {display:grid; gap:5px; font-size:14px}
+.q-points>div {justify-content:space-between}
+.q-points code,.q-library small {color:var(--q-mint)}
+.q-library .py-editor-body {height:285px}
+.q-intro {display:grid; place-items:center; padding-top:24px}
+.q-intro>div {width:min(100%,490px); min-width:0}
+.q-intro .q-logo {justify-content:center; margin-bottom:18px; font-size:30px}
+.q-intro form {background:#142335; padding:22px; border-radius:0 0 10px 10px; border:1px solid var(--q-line); border-top:none; display:grid; gap:9px}
+.q-intro .q-frame {border-radius:8px 8px 0 0}
+.q-intro p {color:#c6d6e1}
+.q-intro label {margin-top:6px; font-size:14px}
+.q-intro input {font:16px system-ui; padding:12px; width:100%; min-width:0; color:white; background:#091624; border:1px solid #47667d; border-radius:6px}
+.q-intro .q-play {margin-top:3px}
+.q-classic {display:block; margin:10px auto 0; padding:8px; color:var(--q-faint); font-size:14px}
+@media (max-width:850px) {
+  .q-shell {max-width:620px}
+  .q-layout {display:block}
+  .q-left {position:static}
+  .q-menu .q-left {display:none}
+  .q-top {min-height:46px; gap:6px}
+  .q-logo {font-size:20px; gap:5px}
+  .q-name {font-size:13px}
+  .q-tabs {gap:2px; margin-bottom:11px; padding:3px}
+  .q-tabs button {font-size:12px; flex-direction:column; gap:3px; padding:4px 0}
+  .q-tabs sup {position:absolute; top:0; right:3px; box-shadow:0 0 0 1px #0b1524}
+  .q-title {margin:0 1px 8px}
+  .q-vitals {padding:7px 10px; font-size:14px}
+  .q-objective {padding:10px 0 4px; font-size:15px}
+  .q-log {font-size:14px; margin-bottom:10px; max-height:125px}
+  .q-console {padding:0; border:none; background:none; box-shadow:none}
+  .quest .q-console .py-editor-body {height:var(--q-edit-height,96px)}
+  .quest .py-editor-tools button {height:38px}
+  .q-console .q-play {margin-top:8px; min-height:44px}
+  .q-console fieldset {margin-top:9px}
+  .q-enemy {font-size:13px; gap:4px}
+  .q-enemy b {display:block; font-size:14px}
+  .q-guide,.q-library {padding:12px}
+  .q-intro form {padding:17px}
+}
+@media (max-width:365px) {
+  .q-vitals {font-size:12px; padding:8px}
+  .q-vitals>* {gap:4px}
+  .q-top>b,.q-title span {font-size:12px}
+  .q-top .q-logo svg {display:none}
+  .q-tabs button {font-size:11px}
+  .q-tabs sup {right:0}
+  .q-title h1 {font-size:18px}
+  .q-row button {font-size:13px; padding:4px 7px}
+}
