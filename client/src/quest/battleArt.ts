@@ -166,11 +166,61 @@ function keep(p: Pixels) {
   }
 }
 
-function platform(p: Pixels, x: number, y: number, r: number, vault: boolean) {
+// The eclipse, its distorted halo and the floating shards form a third battlefield.
+function rift(p: Pixels) {
+  const rand = sequence();
+  p.box(0, 0, WIDTH, HEIGHT, "#160e33");
+  const sky = ["#21103e", "#32134f", "#461561", "#5a1a74", "#77278b", "#9d369f", "#b7479c", "#e2649e"];
+  sky.forEach((c, i) => p.box(0, i * 10, WIDTH, 10, c));
+  for (let i = 0; i < 145; i++) p.box(rand(WIDTH), rand(71), 1, 1, "#fa9df2a8");
+
+  const x = 151, y = 26;
+  for (const r of [36, 27, 21, 18]) p.oval(x, y, r, r, "#ff6d9f36");
+  p.oval(x, y, 16, 16, "#ff7d9f");
+  p.oval(x, y, 15, 15, "#fff3c9");
+  p.oval(x, y, 14, 14, "#201037");
+  p.oval(x, y, 12, 12, "#140a26");
+  for (let i = -48; i <= 76; i++) {
+    const bend = y + 2 - floor(i / 5) + Math.max(0, floor(5 - i * i / 65));
+    p.box(x + i, bend, 1, 5, "#ff61c56b");
+    p.box(x + i, bend + 2, 1, 1, "#ffd2a9");
+  }
+  p.spark(x + 13, y - 6, "#fff6cb", 4);
+
+  for (let i = 0; i < 2; i++) {
+    const color = i ? "#2a133f" : "#6b226c";
+    const base = 78 + i * 11;
+    for (let x = 0; x < WIDTH; x += 2) {
+      const h = floor(4 * Math.sin(x / 12) + rand(4));
+      p.box(x, base + h, 2, 104 - base - h, color);
+    }
+    for (let j = 0; j < 19; j++) {
+      const x = rand(WIDTH), h = 6 + rand(25);
+      for (let k = 0; k < h; k++) {
+        const shift = floor(k / 4) * (j % 2 ? 1 : -1);
+        p.box(x + shift, base - k + 5, floor((h - k) / 3) + 1, 1, color);
+      }
+    }
+  }
+  for (let i = 0; i < 92; i++) {
+    const x = rand(WIDTH), y = 96 + rand(80);
+    p.box(x, y, rand(21) + 1, 1, "#a142c72e");
+    if (i % 5 === 0) p.jewel(x, y, 1 + rand(3), "#744393");
+  }
+  for (let i = 0; i < 15; i++) {
+    const x = rand(WIDTH), y = 40 + rand(65), size = 2 + rand(4);
+    p.jewel(x, y, size, "#ff86db");
+    p.jewel(x, y + 1, size, "#37174b");
+  }
+}
+
+const stone = { dark: "#343050", middle: "#514c75", rim: "#ac91aa", base: "#9b6b5c", sigil: gold };
+const grass = { dark: "#154054", middle: "#2b6e63", rim: "#8bc576", base: "#448661", sigil: "#b2e681" };
+const obsidian = { dark: "#240f41", middle: "#452166", rim: "#c971e6", base: "#802080", sigil: "#ffbac2" };
+
+function platform(p: Pixels, x: number, y: number, r: number, palette: typeof stone) {
   const h = floor(r / 4);
-  const dark = vault ? "#343050" : "#154054";
-  const middle = vault ? "#514c75" : "#2b6e63";
-  const rim = vault ? "#ac91aa" : "#8bc576";
+  const { dark, middle, rim, base, sigil } = palette;
   p.oval(x, y + 8, r + 3, h + 1, ink);
   p.oval(x, y + 6, r, h, dark);
   for (let j = -r + 6; j < r; j += 12) {
@@ -178,7 +228,7 @@ function platform(p: Pixels, x: number, y: number, r: number, vault: boolean) {
     p.box(x + j, y + dy, 2, 7, ink);
     p.box(x + j + 2, y + dy, 3, 6, middle);
   }
-  p.oval(x, y + 3, r, h, vault ? "#9b6b5c" : "#448661");
+  p.oval(x, y + 3, r, h, base);
   p.oval(x, y, r, h, rim);
   p.oval(x, y, r - 4, h - 2, middle);
   p.oval(x, y, r - 10, h - 4, dark);
@@ -186,18 +236,20 @@ function platform(p: Pixels, x: number, y: number, r: number, vault: boolean) {
   for (let i = 0; i < 12; i++) {
     const dx = Math.round((r - 11) * Math.cos(i * Math.PI / 6));
     const dy = Math.round((h - 5) * Math.sin(i * Math.PI / 6));
-    p.jewel(x + dx, y + dy, 1, vault ? gold : "#b2e681");
+    p.jewel(x + dx, y + dy, 1, sigil);
   }
   p.oval(x, y + 1, floor(r * .55), floor(h * .42), dark);
   p.oval(x, y + 1, floor(r * .42), floor(h * .28), ink);
 }
 
-export function paintField(ctx: CanvasRenderingContext2D, vault: boolean) {
+export function paintField(ctx: CanvasRenderingContext2D, enemy: string) {
   const p = new Pixels(ctx);
-  if (vault) keep(p);
-  else valley(p);
-  platform(p, 207, 87, 57, vault);
-  platform(p, 66, 146, 70, vault);
+  const [draw, colors] = enemy === "camchee" ? [rift, obsidian] as const
+    : enemy === "guardian" || enemy === "golem" ? [keep, stone] as const
+    : [valley, grass] as const;
+  draw(p);
+  platform(p, 207, 87, 57, colors);
+  platform(p, 66, 146, 70, colors);
 }
 
 type Sprite = {rows: string[]; palette: Record<string, string>};
@@ -412,7 +464,59 @@ const guardian = sprite({
 ...##########.....................##########
 `);
 
-const enemies: Record<string, Sprite> = { slime, shade, golem, guardian };
+// Mirror the branching antlers and pairs of eyes around the central vertical pupil.
+const camchee = sprite({
+  a: "#200d33", b: "#321342", c: "#512176", d: "#8541be", e: "#be78f5",
+  f: "#ffe0e4", m: "#ff3993", r: "#b1125e", t: "#ff814e", z: "#0f071b",
+}, `
+............#.......#
+...........#f#.....#f#
+.......#...#e#.....#e#
+......#f#..#fe#...#fd#...#
+......#fe#.#ed##..#ec#..#f#
+.......#fe##eddf##ed#...#e#
+........#feedccdeedc#..#ed#
+......#..#eedcbcdcc#..#ed#...m
+......#e###ddcbbcda###edc#..#m
+......#fedccdcbaabccdecaa##.mt
+.......#deedccbaaaaccbaabdc#mY
+........###ddcbbaaaaabbcdearmf
+...........#cccbbaaaabbbdazrmY
+..........#dcccbb#zzzzzzzzzzrm
+.......###edccbb#zmmYtzzzzzzzz
+.....#edcccbaaa#zzrmmtmzzzzzzz
+....#eccbaa##bbazzzzzzzzzzzzzz
+....#cbba##.##dcazmmYYtmzzzzzz
+...#ca###.##edcbaazrmtttmzzzzz
+...#b#..##edcbbaaaazzzzzzzzzzz
+...##..#edcbbaaaaaabccazzzzzzz
+..#...#dccb#aaa##edcbccdeazzza
+.#e#.#ccb#.#ab#.#dcbbaacdeccd
+.#fd#cbb#.#bc#.#dcbaaaabccdemr
+.#fe#ba###dc#..#cbbaaazzrrmmtY
+..#edba#edb#..#cbbaazzrmtYffYz
+..#edb#dcb#...#bbaazrmtYfffYtz
+.#fdcbbba#....#baaaazrmttYfYtz
+.#ecbcbb##...#cbbaaaazzrrmmtYz
+#edbcddcba#..#cbbbaaaabccdemmr
+#ecbd#edcb#.#dcbbbacabbcddbdem
+#fc#e#.#dc##dcbbaabcdccbbaabcd
+#f#.#f#.#e#ccbaaaacd#ecbaaaabc
+.#..#f#..##cbaaaabde#cbbbaaaab
+.....#...#dbb#abaed#.#bbbaaaab
+........#cb#.#bcd#...#cbbbaaaa
+.......#d#..#ac#......#cbbbaaa
+.......#...#c#.........#dcbbbb
+...........#.............#dcbb
+..........................##dc
+............................##
+`);
+camchee.rows = camchee.rows.map(row => {
+  const half = row.padEnd(30, ".");
+  return half + half.slice(0, -1).split("").reverse().join("");
+});
+
+const enemies: Record<string, Sprite> = { slime, shade, golem, guardian, camchee };
 
 // Resolve gear once per outfit. The body, floating focus and hood clasp vary independently.
 export function outfit({ armor, focus, charm }: Hero["equipment"] = {}) {
@@ -457,6 +561,22 @@ export function paintBattle(
       p.jewel(x, 54, 3, glow);
       p.box(x + sway * 3, 41 + bob, 1, 2, gold);
     }
+  } else if (enemy === "camchee") {
+    // Burning fragments orbit the eclipse while the broken chains rise.
+    for (let i = 0; i < 9; i++) {
+      const angle = frame * .08 + 2 * Math.PI * i / 9;
+      const x = 151 + Math.round(21 * Math.cos(angle));
+      const y = 26 + Math.round(21 * Math.sin(angle));
+      p.jewel(x, y, i % 3 ? 1 : 2, "#ff9ed7");
+    }
+    for (const sign of [-1, 1]) {
+      for (let link = 0; link < 6; link++) {
+        const x = 207 + sign * (61 - link * 7);
+        const y = 58 + link * 5 + bob;
+        p.jewel(x, y, 4, "#ed93ff");
+        p.jewel(x, y, 3, "#61296b");
+      }
+    }
   } else {
     p.spark(186, 16, "#d596bc", frame % 8 === 1 ? 2 : 1);
     p.spark(126, 8, "#d596bc", frame % 8 === 3 ? 2 : 1);
@@ -467,7 +587,7 @@ export function paintBattle(
     if ((i + frame) % 9 === 0) p.spark(x, y, gold, 1);
     else p.box(x, y, 1, 1, "#ffc557c9");
   }
-  const foeY = enemy === "shade" ? 77 + bob * 2 : 89 + bob;
+  const foeY = enemy === "shade" ? 77 + bob * 2 : enemy === "camchee" ? 88 + bob * 2 : 89 + bob;
   const foeX = hit === "enemy" ? 210 : 207;
   p.stamp(foeX, foeY, enemies[enemy] ?? slime, hit === "enemy");
 
@@ -500,5 +620,5 @@ export function paintBattle(
 
   if (foeHit && frame < 3) bolt(p, 127 + frame * 29, 82 - frame * 10, 1, gear.rune);
   if (heroHit && incomingFrame >= 0 && incomingFrame < 3)
-    bolt(p, 176 - incomingFrame * 34, 69 + incomingFrame * 11, -1, "#ff775d");
+    bolt(p, 176 - incomingFrame * 34, 69 + incomingFrame * 11, -1, enemy === "camchee" ? "#ff55d9" : "#ff775d");
 }

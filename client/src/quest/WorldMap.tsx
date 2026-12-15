@@ -622,6 +622,56 @@ function fire({ oval, box, glow }: Brush, x: number, y: number, frame: number) {
   glow(x, y - 7, 23, "#ff9d375c");
 }
 
+function finalGate({ box, oval, glow, stamp }: Brush, x: number, y: number, frame: number, won: boolean) {
+  oval(x, y + 12, 10, 3, "#17152f85");
+  if (won) {
+    glow(x, y, 26, "#ffbc3faf");
+    stamp(x - 10, y - 10, [
+      "...kkkkkkkkkkkkkkk...",
+      "...kwwwwwwwwwwwwwk...",
+      "kkkkoooooooooooobkkkk",
+      "koookwowooooooobkoook",
+      "kok.kwowooooooobk.kok",
+      "kbk.kwoooowoooobk.kbk",
+      ".kokkwowowawooobkkok.",
+      ".kkbokwoooowooobkobk.",
+      "..kkokwooooooobkokk..",
+      "....kkkoooooobbkk....",
+      "......kkboooobkk.....",
+      ".......kkkkbkk.......",
+      "........kwook........",
+      "........kwobk........",
+      ".......kowoobk.......",
+      "......kwooooobk......",
+      "....kkkkkkkkkkkkk....",
+      "....kbowwwwwwobok....",
+      "....kkkkkkkkkkkkk....",
+    ], colors);
+  } else {
+    glow(x, y, 32, "#c65effc0");
+    oval(x, y, 12, 15, ink);
+    oval(x, y, 11, 14, "#d29dff");
+    oval(x, y, 10, 13, "#863ef0");
+    oval(x, y, 9, 12, "#37136d");
+    for (let arm = 0; arm < 3; arm++) {
+      for (let i = 0; i < 42; i++) {
+        const angle = frame * 0.4 + arm * (2 * Math.PI / 3) + i * 0.12;
+        const a = Math.round(Math.cos(angle) * i * 0.23);
+        const b = Math.round(Math.sin(angle) * i * 0.29);
+        box(x + a - 1, y + b - 1, 2, 2, i < 17 ? "#ead4ff" : "#b362ff");
+      }
+    }
+    oval(x, y, 2, 3, "#fff5ff");
+  }
+  for (const dir of [-1, 1]) {
+    const sx = x + dir * 13, sy = y - 4 + dir * 6;
+    const size = (frame + dir) % 4 === 0 ? 2 : 1;
+    const color = won ? light : "#f2cbff";
+    box(sx - size, sy, size * 2 + 1, 1, color);
+    box(sx, sy - size, 1, size * 2 + 1, color);
+  }
+}
+
 function scenery(p: Brush, props: WorldMapProps, frame: number, dx: number, dy: number) {
   const { zone, x, y, drop, removed, facing } = props;
   const { box, oval, stamp, glow } = p;
@@ -644,12 +694,15 @@ function scenery(p: Brush, props: WorldMapProps, frame: number, dx: number, dy: 
     }
   }
   for (const point of maps[zone].points) {
-    if (removed.includes(point.id)) continue;
-    const sprite = actors[point.kind === "chest" ? "chest" : point.id];
-    if (!sprite) continue;
     const overlap = point.x === x && point.y === y;
     const a = point.x * TILE + 12 + (overlap ? (x === 1 ? 14 : -14) : 0);
     const b = point.y * TILE + 20;
+    if (removed.includes(point.id)) {
+      if (point.id === "keeper") finalGate(p, a, b - 15, frame, removed.includes("camchee"));
+      continue;
+    }
+    const sprite = actors[point.kind === "chest" ? "chest" : point.id];
+    if (!sprite) continue;
     oval(a, b, 10, 3, "#17152f85");
     const still = point.kind === "chest" || point.kind === "herb";
     stamp(a - (sprite[0].length >> 1), b - sprite.length + (still ? 0 : bob), sprite, colors);
@@ -724,7 +777,10 @@ export function WorldMap(props: WorldMapProps) {
     };
   }, [props, x, y, zone]);
 
+  const gate = zone === "keep" && props.removed.includes("keeper")
+    ? (props.removed.includes("camchee") ? " Trofeum zwycięstwa." : " Otwarty portal do Camchee.")
+    : "";
   return <canvas ref={canvas} width={WIDTH} height={HEIGHT} role="img"
-    aria-label={`Mapa. ${zone === "valley" ? "Dolina" : "Twierdza Początków"}. Gracz na polu ${x}, ${y}.`}
+    aria-label={`Mapa. ${zone === "valley" ? "Dolina" : "Twierdza Początków"}. Gracz na polu ${x}, ${y}.${gate}`}
     style={{ display: "block", width: "100%", height: "auto", imageRendering: "pixelated" }} />;
 }

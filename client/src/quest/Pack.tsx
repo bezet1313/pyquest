@@ -1,8 +1,11 @@
 import {
-  ArrowRight, Check, ChevronRight, Cog, Coins, Diamond, Eye, FlaskConical, Gem, Heart, Lock,
-  Shield, ShieldCheck, Shirt, Sparkles, Star, Swords, WandSparkles,
+  ArrowRight, Check, ChevronRight, Clock3, Cog, Coins, Diamond, Eye, FlaskConical, Gem, Heart,
+  Hourglass, Lock, Shield, ShieldCheck, Shirt, Sparkles, Star, Swords, WandSparkles,
 } from "lucide-react";
-import { items, LEVEL_CAP, potionHeal, skills, stats, xpNeeded, type Hero, type Item, type Stats } from "./rules";
+import {
+  cooldown, items, LEVEL_CAP, potionHeal, skills, stats, xpNeeded,
+  type Hero, type Item, type Stats,
+} from "./rules";
 import "./pack.css";
 
 type Props = { hero: Hero; insert: (code: string) => void };
@@ -30,9 +33,20 @@ function Command({ code }: { code: string }) {
   return <code className="qpack-command">{code} <ArrowRight size={14} aria-hidden /></code>;
 }
 
+function turns(n: number) {
+  return `${n} ${n === 1 ? "tura" : n < 5 ? "tury" : "tur"}`;
+}
+
+function Readiness({ remaining }: { remaining: number }) {
+  return remaining > 0
+    ? <span className="qpack-waiting">Jeszcze {turns(remaining)}</span>
+    : <span className="qpack-active">Gotowa</span>;
+}
+
 function Character({ hero }: { hero: Hero }) {
   const values = stats(hero);
   const attributes: Stat[] = ["strength", "dexterity", "intelligence", "endurance", "luck", "resistance"];
+  const modifiers = skills.filter(s => ["might", "focus", "armor"].includes(s.id) && hero.skills.includes(s.id));
   return (
     <section className="qpack-panel" aria-label="Statystyki postaci">
       <div className="qpack-heading">
@@ -48,11 +62,19 @@ function Character({ hero }: { hero: Hero }) {
       <dl className="qpack-attributes">
         {attributes.map(key => <div key={key}><dt>{labels[key]}</dt><dd>{values[key]}</dd></div>)}
       </dl>
+      {modifiers.length > 0 && (
+        <div className="qpack-modifiers">
+          Statystyki obejmują premie z gotowych umiejętności.
+          {modifiers.map(skill => (
+            <div key={skill.id}>{skill.name} <Readiness remaining={cooldown(hero, skill.id)} /></div>
+          ))}
+        </div>
+      )}
       <details>
         <summary><ChevronRight size={16} aria-hidden /> Jak działają atrybuty?</summary>
         Siła zwiększa atak, a wytrzymałość daje dodatkowe HP.
         Zręczność wzmacnia kontrę, a inteligencja ataki typami <code>str</code>, <code>float</code> i <code>bool</code>.
-        Szczęście zwiększa obrażenia co trzecią turę. Odporność osłabia ciosy cienia i bossa.
+        Szczęście zwiększa obrażenia co trzecią turę. Odporność osłabia ciosy Cienia Logiki i bossów.
       </details>
     </section>
   );
@@ -156,7 +178,11 @@ export function SkillTree({ hero, insert }: Props) {
           <h3>Umiejętności</h3>
           <b><Sparkles size={16} aria-hidden /> {hero.points} pkt</b>
         </div>
-        <p>Każdy awans daje 1 punkt. Wybierz umiejętność i uruchom kod, by wydać 1 punkt. Możesz łączyć ścieżki.</p>
+        <p>Każdy awans daje 1 punkt. Wybierz umiejętność i uruchom kod, by go wydać. Możesz łączyć ścieżki.</p>
+        <p className="qpack-timing">
+          Czas odnowy liczy się w turach walki, także w kolejnych pojedynkach.
+          Przeczucie zaczyna się odnawiać po ostrzeżeniu. Przy ognisku <code>rest()</code> odnawia wszystkie umiejętności.
+        </p>
       </div>
       <div className="qpack-grid">
         {paths.map(({ name, Icon, color }) => {
@@ -173,20 +199,23 @@ export function SkillTree({ hero, insert }: Props) {
                   const missing = skills.find(s => s.id === skill.requires && !hero.skills.includes(s.id));
                   const ready = !known && !missing && hero.points > 0;
                   const rescue = skill.id === "insight";
-                  const Node = known ? Check : rescue ? Eye : ready ? Diamond : Lock;
+                  const remaining = known ? cooldown(hero, skill.id) : 0;
+                  const Node = remaining ? Hourglass : known ? Check : rescue ? Eye : ready ? Diamond : Lock;
                   const code = `learn("${skill.id}")`;
                   return (
                     <li key={skill.id} className={known ? "qpack-known" : ready ? "qpack-ready" : ""}>
                       <button type="button" onClick={() => insert(code)} disabled={!ready}
                         data-testid={`quest-learn-${skill.id}`}>
-                        <span className="qpack-node"><Node size={16} aria-hidden /></span>
+                        <span className={remaining ? "qpack-node qpack-cooling" : "qpack-node"}><Node size={16} aria-hidden /></span>
                         <span className="qpack-copy">
                           {rescue && <small>Koło ratunkowe</small>}
                           <strong>{skill.name}</strong>
                           {skill.description}
-                          {ready ? <Command code={code} /> : <span className="qpack-state">
-                            {known ? "Zdobyto" : missing ? `Wymaga umiejętności „${missing.name}”` : "Potrzebujesz 1 pkt"}
-                          </span>}
+                          <span className="qpack-duration"><Clock3 size={13} aria-hidden /> Odnowa · {turns(skill.cooldown)}</span>
+                          {known ? <Readiness remaining={remaining} /> : ready ? <Command code={code} /> :
+                            <span className="qpack-state">
+                              {missing ? `Wymaga umiejętności „${missing.name}”` : "Potrzebujesz 1 pkt"}
+                            </span>}
                         </span>
                       </button>
                     </li>

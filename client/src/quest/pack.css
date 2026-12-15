@@ -118,4 +118,10 @@
 .qpack-ready .qpack-node { color: var(--gold); border-color: currentColor; }
 .qpack-state { font-size: 12px; color: #adc1ce; margin-top: 2px; }
 .qpack .qpack-known .qpack-node, .qpack .qpack-known:not(:last-child)::before { color: #0b1c28; background: var(--mint); }
-.qpack-known .qpack-state { color: var(--mint); }
+.qpack .qpack-known .qpack-node.qpack-cooling { background: var(--gold); }
+.qpack-active, .qpack-waiting { font-weight: 650; color: var(--mint); }
+.qpack-waiting { color: var(--gold); }
+.qpack-duration { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #c5d6e4; margin-top: 3px; }
+.qpack-modifiers, .qpack-timing { padding-top: 8px; margin-top: 9px; border-top: 1px solid var(--line); font-size: 13px; }
+.qpack-modifiers div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding-top: 4px; }
+.qpack-timing code { color: var(--mint); }

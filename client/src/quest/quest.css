@@ -157,3 +157,7 @@
   .q-title h1 {font-size:18px}
   .q-row button {font-size:13px; padding:4px 7px}
 }
+.q-cds {display:flex; flex-wrap:wrap; gap:5px; margin-top:9px}
+.q-cds span {padding:4px 8px; border:1px solid #337161; background:#123231; color:var(--q-mint); border-radius:4px; font-size:13px}
+.q-cds span[data-resting=true] {border-color:#795290; color:#e7bcff; background:#342043}
+.q-phase {color:#ebcfff; margin:0 0 7px; font-weight:550; font-size:14px}

@@ -28,6 +28,7 @@ def check_quest(browser, device, url):
     log = field("quest-log")
     submit = field("quest-run")
     warning = field("quest-warning")
+    insight = field("quest-cd-insight")
 
     def fit_screen():
         width, viewport = page.evaluate(
@@ -95,15 +96,25 @@ def check_quest(browser, device, url):
     fit_screen()
     field("quest-cancel").tap()
     expect(warning).to_be_hidden()
+    expect(insight).to_contain_text("2")
+    expect(battle).to_have_attribute("data-turn", turn)
+    expect(hp).to_have_text(before)
+
+    # Interpreter errors do not spend a turn or shorten the skill cooldown.
+    run("if :")
+    expect(log).to_contain_text("SyntaxError")
+    expect(insight).to_contain_text("2")
     expect(battle).to_have_attribute("data-turn", turn)
     expect(hp).to_have_text(before)
 
     run(COUNTER.format(value="'moc'"))
     expect(battle).not_to_have_attribute("data-turn", turn)
+    expect(insight).to_contain_text("1")
     current_turn = battle.get_attribute("data-turn")
     page.reload()
     expect(battle).to_have_attribute("data-enemy", "golem")
     expect(battle).to_have_attribute("data-turn", current_turn)
+    expect(insight).to_contain_text("1")
     win_fight()
     position("keep", 8, 5)
 
@@ -111,6 +122,14 @@ def check_quest(browser, device, url):
     expect(battle).to_have_attribute("data-enemy", "guardian")
     weaknesses = win_fight()
     assert len(weaknesses) > 1, weaknesses
+    expect(field("quest-complete")).to_be_hidden()
+    expect(field("quest-portal")).to_be_visible()
+    position("keep", 8, 2)
+    run("enter()")
+    expect(battle).to_have_attribute("data-enemy", "camchee")
+    fit_screen()
+    weaknesses = win_fight()
+    assert weaknesses == {"str", "bool", "float"}, weaknesses
     expect(field("quest-complete")).to_be_visible()
     fit_screen()
     assert not errors, errors

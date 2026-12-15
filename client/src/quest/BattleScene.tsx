@@ -62,7 +62,7 @@ export function BattleScene(props: BattleProps) {
     field.height = HEIGHT;
     const bg = field.getContext("2d");
     if (!bg) return;
-    paintField(bg, enemyId === "guardian" || enemyId === "golem");
+    paintField(bg, enemyId);
 
     const before = prev.current;
     prev.current = { enemyId, hp, foeHp, turn };

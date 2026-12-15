@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, ChevronDown, Compass, ScrollText } from "lucide-react";
-import { adjacent, near, type Adventure, zoneName } from "./adventure";
+import { adjacent, atPortal, near, type Adventure, zoneName } from "./adventure";
 import { maps } from "./maps";
 import { counter } from "./console";
-import { items } from "./rules";
+import { camcheePhase, items } from "./rules";
 
 type Props = { state: Adventure; insert: (code: string) => void };
 type Example = [string, string];
@@ -15,8 +15,14 @@ const steps = [
 const types = [["int", "7"], ["str", '"iskra"'], ["float", "2.5"], ["bool", "True"]];
 
 export function goal(s: Adventure) {
+  if (s.enemy?.id === "camchee") {
+    const n = camcheePhase(s.enemy);
+    return "Camchee · " + n + "/3 · " + ["Rozbij zaklęcie", "Odbij klątwę kontrą", "Zamknij szczelinę kontrą"][n - 1];
+  }
   if (s.enemy) return s.enemy.id === "guardian" ? "Przełam cztery pieczęcie" : "Dobierz typ do podatności";
-  if (s.removed.includes("keeper")) return "Twierdza zdobyta";
+  if (s.removed.includes("camchee")) return "Camchee pokonany · PyLandia ocalona";
+  if (atPortal(s)) return "Wejdź do portalu Camchee przez enter()";
+  if (s.zone === "keep" && s.removed.includes("keeper")) return "Wróć do portalu na polu (8, 2)";
   if (s.zone === "valley") return near(s, "entrance") ? "Otwórz bramę twierdzy" : "Dotrzyj do bramy na polu (8, 3)";
   return s.removed.includes("guard") ? "Stań na polu Strażnika (8, 2)" : "Pokonaj Golema na polu (8, 5)";
 }
@@ -26,6 +32,7 @@ function shortcuts(s: Adventure): Example[] {
   if (s.enemy) return [["Kontra", 'moc = 7\n' + counter], ["Obrona", "defend()"],
     ["Mikstura", "use_potion()"], ["Odwrót", "flee()"]];
   if (s.drop && s.zone === s.drop.zone && adjacent(s, s.drop)) hints.push(["Złoto", "recover()"]);
+  if (atPortal(s)) hints.push(["Portal Camchee", "enter()"]);
   if (near(s, "entrance")) hints.push(["Wejdź", "enter()"]);
   if (near(s, "exit")) hints.push(["Wyjdź", "enter()"]);
   if (near(s, "npc")) hints.push(["Rozmowa", "talk()"]);
@@ -41,6 +48,7 @@ function shortcuts(s: Adventure): Example[] {
   if (s.x === 8 && s.zone === "keep") {
     const target = s.removed.includes("guard") ? 2 : 5;
     if (s.y > target && !s.removed.includes("keeper")) hints.push([target === 5 ? "Golem" : "Strażnik", 'move("north", ' + (s.y - target) + ')']);
+    if (s.y > 3 && s.removed.includes("keeper") && !s.removed.includes("camchee")) hints.push(["Do portalu", 'move("north", ' + (s.y - 2) + ')']);
     if (s.y < 9) hints.push(["Do wyjścia", 'move("south", ' + (9 - s.y) + ')']);
   }
   if (!hints.length) hints.push(["Skanuj", "scan()"], ["Mikstura", "use_potion()"]);
@@ -91,15 +99,24 @@ export function Guide({state: s, insert}: Props) {
     s.errand === "new" ? "Porozmawiaj z Mirą na polu (6, 8)" : s.herbs ? "Uwarz miksturę" : "Zbierz zioła na polu (13, 8)";
   return <div className="q-guide">
     <h2><ScrollText/>Dziennik wyprawy</h2>
+    <p>Camchee rozerwał granicę między światami i sprowadził monstra do PyLandii. Pod tronem Strażnika Typów ukrył portal. Złam pieczęcie twierdzy i zamknij szczelinę.</p>
     <p><b>Pieczęcie twierdzy</b> · {goal(s)}</p>
     <p><b>Zadanie Miry</b> · {side}</p>
     {s.drop && <p>Odzyskaj {s.drop.gold} złota w miejscu porażki. {zoneName[s.drop.zone]} ({s.drop.x}, {s.drop.y}). Użyj recover().</p>}
     <h2><Compass/>{zoneName[s.zone]}</h2>
     <p>Współrzędne liczymy od lewego górnego rogu. X rośnie w prawo, Y w dół. Podejdź do obiektu na jedno pole. Na polu przeciwnika rozpocznie się walka. W wysokiej trawie czyhają Cienie.</p>
     <div className="q-points">{maps[s.zone].points.map(p => <div key={p.id}>
-      <span>{s.removed.includes(p.id) ? "✓ " : ""}{p.name}</span><code>{p.x}, {p.y}</code></div>)}</div>
+      <span>{p.id === "keeper" && s.removed.includes("keeper")
+        ? (s.removed.includes("camchee") ? "✓ Camchee" : "Portal Camchee")
+        : (s.removed.includes(p.id) ? "✓ " : "") + p.name}</span><code>{p.x}, {p.y}</code></div>)}</div>
     <h2><BookOpen/>Księga Pythona</h2>
     <p>Rozwiń temat i wstaw kod do edytora. Jedna tura pozwala na maksymalnie 40 kroków albo jedną akcję w walce. Błąd Pythona nie zabiera HP ani tury.</p>
+    <details>
+      <summary>Camchee i czas odnowienia<ChevronDown size={16}/></summary>
+      <p>W pierwszej fazie traf w słaby punkt. W dwóch kolejnych wykonaj unik i kontrę, używając typu wskazanego przez podatność. Cios z góry wymaga uniku w tył, a boczny w lewo.</p>
+      <p>Umiejętności uruchamiają się automatycznie po spełnieniu warunku. Licznik spada po każdej rozegranej turze walki. Ognisko odnowi wszystkie zdolności. Przeczucie zużywa się już przy ostrzeżeniu.</p>
+      <pre>{'print(player.cooldowns.get("insight", 0))'}</pre>
+    </details>
     {lessons.map(([label, description, code], i) => <details key={label} open={i === 0}>
       <summary>{label}<ChevronDown size={16}/></summary><p>{description}</p><pre>{code}</pre>
       <button onClick={() => insert(code)}>Wstaw do edytora</button>

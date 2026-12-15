@@ -178,7 +178,7 @@ test("adventure: repeated defeat preserves recoverable gold and only the nearby 
   assert.deepEqual(run(recovered, cmd("recover")), recovered);
 });
 
-test("adventure: insight is opt-in and confirmation spends exactly one turn after a free warning", () => {
+test("adventure: insight charges on warning and recharges only after two committed turns", () => {
   const resisted = [cmd("attack", "int")];
   const plain = encounterGolem();
   const hit = play(plain, resisted);
@@ -188,15 +188,26 @@ test("adventure: insight is opt-in and confirmation spends exactly one turn afte
   assert.equal(aware.hero.points, 0);
   const warned = play(aware, resisted);
   assert.ok(warned.warning);
-  assert.deepEqual(warned.state, aware);
+  assert.deepEqual(warned.state, {
+    ...aware,
+    hero: { ...aware.hero, cooldowns: { ...aware.hero.cooldowns, insight: 2 } },
+  });
+  assert.deepEqual(run(warned.state, cmd("dodge", "back")), warned.state);
+  assert.deepEqual(run(warned.state), warned.state);
   const confirmed = play(warned.state, resisted, true);
   assert.equal(confirmed.warning, undefined);
+  assert.equal(confirmed.state.hero.cooldowns?.insight, 1);
   assert.equal(confirmed.state.enemy?.turn, aware.enemy!.turn + 1);
   assert.equal(confirmed.state.hero.hp, hit.state.hero.hp);
   assert.equal(confirmed.state.enemy?.hp, aware.enemy?.hp);
   const corrected = counter(warned.state, "str");
+  assert.equal(corrected.hero.cooldowns?.insight, 1);
   assert.equal(corrected.hero.hp, aware.hero.hp);
   assert.ok(corrected.enemy!.hp < aware.enemy!.hp);
+  const second = play(corrected, resisted);
+  assert.equal(second.warning, undefined);
+  assert.equal(second.state.enemy!.turn, aware.enemy!.turn + 2);
+  assert.ok(play(second.state, resisted).warning);
 });
 
 test("adventure: only dodge followed by counterattack may combine two combat actions", () => {
@@ -210,13 +221,7 @@ test("adventure: only dodge followed by counterattack may combine two combat act
   assert.equal(run(s, dodge, riposte).enemy?.turn, 2);
 });
 
-test("adventure: the keeper rejects a bypass, then yields a single crown for four correct types", () => {
-  const detour = run(enterKeep(), ...walk("east"), ...walk("north", 6), ...walk("west"));
-  position(detour, "keep", 8, 3);
-  const barred = run(detour, ...walk("north"));
-  assert.deepEqual(barred, detour);
-  const won = beatGolem();
-  assert.ok(won.hero.inventory.includes("mantle"));
+function beatKeeper(won = beatGolem()) {
   let boss = run(won, ...walk("north", 3));
   assert.equal(boss.enemy?.id, "guardian");
   assert.equal(boss.enemy?.level, won.hero.level);
@@ -225,6 +230,17 @@ test("adventure: the keeper rejects a bypass, then yields a single crown for fou
     boss = counter(boss, type);
   }
   assert.equal(boss.enemy, null);
+  return boss;
+}
+
+test("adventure: the keeper rejects a bypass, then yields a single crown for four correct types", () => {
+  const detour = run(enterKeep(), ...walk("east"), ...walk("north", 6), ...walk("west"));
+  position(detour, "keep", 8, 3);
+  const barred = run(detour, ...walk("north"));
+  assert.deepEqual(barred, detour);
+  const won = beatGolem();
+  assert.ok(won.hero.inventory.includes("mantle"));
+  const boss = beatKeeper(won);
   assert.ok(boss.removed.includes("keeper"));
   assert.ok(boss.hero.inventory.includes("crown"));
   assert.equal(boss.hero.gold, won.hero.gold + 40);
@@ -236,6 +252,47 @@ test("adventure: the keeper rejects a bypass, then yields a single crown for fou
   assert.deepEqual(cleared.hero, boss.hero);
 });
 
+test("adventure: Camchee's portal requires the keeper, proximity, and allows retreat and retry", () => {
+  const golem = beatGolem();
+  const early = run(golem, ...walk("north", 2));
+  position(early, "keep", 8, 3);
+  assert.deepEqual(run(early, cmd("enter")), early);
+  const portal = beatKeeper(golem);
+  const far = run(portal, ...walk("south", 2));
+  assert.deepEqual(run(far, cmd("enter")), far);
+  const first = run(portal, cmd("enter"));
+  assert.equal(first.enemy?.id, "camchee");
+  const hit = counter(first, "str");
+  assert.ok(hit.enemy!.hp < first.enemy!.hp);
+  const fled = run(hit, cmd("flee"));
+  assert.equal(fled.enemy, null);
+  assert.deepEqual(fled.hero, portal.hero);
+  assert.ok(!fled.removed.includes("camchee"));
+  const retry = run(fled, cmd("enter"));
+  assert.deepEqual(retry.enemy, first.enemy);
+  const adjacent = run(far, ...walk("north"), cmd("enter"));
+  assert.equal(adjacent.enemy?.id, "camchee");
+});
+
+test("adventure: Camchee's last two stages require counters and victory pays exactly once", () => {
+  const portal = beatKeeper();
+  const first = run(portal, cmd("enter"));
+  assert.equal(first.enemy?.weak, "str");
+  let boss = run(first, cmd("attack", "str"));
+  for (const type of ["bool", "float"]) {
+    assert.equal(boss.enemy?.weak, type);
+    const invalid = run(boss, cmd("attack", type));
+    assert.equal(invalid.enemy?.hp, boss.enemy?.hp);
+    assert.ok(invalid.hero.hp < boss.hero.hp);
+    boss = counter(boss, type);
+  }
+  assert.equal(boss.enemy, null);
+  assert.ok(boss.removed.includes("camchee"));
+  assert.ok(boss.hero.inventory.includes("heart"));
+  assert.equal(boss.hero.gold, portal.hero.gold + 80);
+  assert.deepEqual(run(boss, cmd("enter")), boss);
+});
+
 test("adventure: malformed action sequences cannot grant items or move the player", () => {
   const start = startAdventure();
   assert.throws(() => play(start, walk("north", 41)));
@@ -243,4 +300,21 @@ test("adventure: malformed action sequences cannot grant items or move the playe
   assert.throws(() => play(start, [cmd("learn", "x".repeat(41))]));
   assert.throws(() => play(start, [cmd("buy", "1", "2", "3")]));
   assert.deepEqual(start, startAdventure());
+});
+
+test("adventure: only rest at a camp clears remaining cooldowns outside combat", () => {
+  const camp = run(startAdventure(), cmd("learn", "insight"));
+  camp.hero.cooldowns = { insight: 2 };
+  const away = run(camp, ...walk("north", 2), cmd("rest"));
+  assert.equal(away.hero.cooldowns?.insight, 2);
+  assert.equal(run(away, ...walk("south", 2), cmd("rest")).hero.cooldowns?.insight ?? 0, 0);
+});
+
+test("adventure: Camchee interrupts queued commands and never grants duplicate rewards", () => {
+  const victory = beatKeeper();
+  const fight = run(victory, cmd("enter"), ...walk("south", 6), cmd("use_potion"));
+  position(fight, "keep", 8, 2);
+  assert.equal(fight.enemy?.id, "camchee");
+  assert.deepEqual(fight.hero, victory.hero);
+  assert.equal(fight.enemy?.turn, 1);
 });

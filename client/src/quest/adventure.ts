@@ -37,10 +37,16 @@ export function near(s: Adventure, kind: Point["kind"]) {
   return maps[s.zone].points.find(p => !s.removed.includes(p.id) && p.kind === kind && adjacent(s, p));
 }
 
+export function atPortal(s: Adventure) {
+  return s.zone === "keep" && s.removed.includes("keeper") && !s.removed.includes("camchee")
+    && maps.keep.points.some(p => p.kind === "boss" && adjacent(s, p));
+}
+
 const encounters: Record<EnemyId, { id?: string; xp: number; gold: number; item?: string }> = {
   slime: { id: "wild", xp: 40, gold: 12 },
   shade: { xp: 35, gold: 8 },
   golem: { id: "guard", xp: 65, gold: 16, item: "mantle" },
+  camchee: { id: "camchee", xp: 240, gold: 80, item: "heart" },
   guardian: { id: "keeper", xp: 120, gold: 40, item: "crown" },
 };
 
@@ -68,6 +74,8 @@ function resolveFight(s: Adventure, log: string[]) {
     log.push("Wygrana! +" + reward.gold + " złota.");
     if (reward.item) log.push(loot(h, reward.item));
     log.push(...awardXP(h, reward.xp));
+    if (f.id === "guardian") log.push("Spod tronu wyłania się portal. Wejdź przez enter(), by zmierzyć się z Camchee.");
+    if (f.id === "camchee") log.push("Szczelina zamknięta! Camchee nie może już przyzywać monstrów do PyLandii.");
     s.enemy = null;
   }
 }
@@ -98,7 +106,7 @@ function battleTurn(s: Adventure, actions: Command[], force: boolean): Outcome {
     case "use_potion": action = { kind: "potion" }; break;
     case "flee":
       Object.assign(s, s.previous, { enemy: null });
-      log.push("Odwrót o jedno pole. Przeciwnik odzyska siły.");
+      log.push("Wycofujesz się. Przeciwnik odzyska siły.");
       return result;
     case "learn": log.push(...learn(s.hero, last.args[0])); return result;
     case "equip": log.push(...equip(s.hero, last.args[0])); return result;
@@ -134,8 +142,14 @@ function interact(s: Adventure, { op, args }: Command): string[] {
     case "rest":
       if (!near(s, "camp")) return ["Odpocznij przy ognisku w dolinie."];
       h.hp = stats(h).maxHp;
-      return ["Ognisko przywraca pełne HP."];
+      h.cooldowns = {};
+      return ["Ognisko przywraca pełne HP i odnawia wszystkie umiejętności."];
     case "enter":
+      if (atPortal(s)) {
+        s.previous = { x: s.x, y: s.y };
+        s.enemy = spawnFoe("camchee", h.level);
+        return ["Camchee otwiera szczelinę. Rozbij zaklęcie przywołania, zanim kolejne monstra dotrą do PyLandii."];
+      }
       if (near(s, "entrance")) {
         Object.assign(s, maps.keep.spawn, { zone: "keep", facing: "north" });
         return ["Wchodzisz do twierdzy. Na północy czeka Golem Napisów."];
@@ -148,7 +162,9 @@ function interact(s: Adventure, { op, args }: Command): string[] {
       return ["Podejdź do bramy lub wyjścia."];
     case "talk":
       if (!near(s, "npc")) return ["Podejdź do Miry na zachód od ogniska."];
-      if (s.errand === "done") return ["Mira mówi „Strażnik zmienia podatność po każdym trafieniu”."];
+      if (s.errand === "done") return [s.removed.includes("camchee")
+        ? "Mira mówi „PyLandia jest wolna. Teraz możemy odbudować wioskę”."
+        : "Mira mówi „To Camchee sprowadził monstra. Strażnik skrywa przejście pod tronem”." ];
       if (s.brewed) {
         s.errand = "done";
         h.gold += 12;
@@ -204,7 +220,7 @@ export function play(state: Adventure, actions: Command[], force = false, random
   for (const action of actions) {
     if (action.op !== "move") {
       result.log.push(...interact(s, action));
-      if (s.zone !== state.zone) break;
+      if (s.zone !== state.zone || s.enemy) break;
       continue;
     }
     const dir = action.args[0];

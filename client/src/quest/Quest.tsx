@@ -11,7 +11,7 @@ import { WorldMap } from "./WorldMap";
 import { Inventory, SkillTree } from "./Pack";
 import { Examples, Guide, goal } from "./Guide";
 import { play, zoneName, type Adventure, type Command, type Outcome, type Step } from "./adventure";
-import { stats, xpNeeded, LEVEL_CAP } from "./rules";
+import { camcheePhase, cooldown, skills, stats, xpNeeded, LEVEL_CAP } from "./rules";
 import { plan, readSave, suggested, writeSave } from "./console";
 import "./quest.css";
 
@@ -35,7 +35,7 @@ export function QuestStart({name, change, busy, error, start}: {
       <form onSubmit={e => { e.preventDefault(); if (!busy && name.trim()) start(); }}>
         <span className="q-kicker">Rozdział 01 · Zmienne i typy</span>
         <h1>Dolina Iskier</h1>
-        <p>Na północy stoi twierdza zamknięta czterema pieczęciami. Napisz pierwszy program, by ruszyć do bramy.</p>
+        <p>Camchee otworzył szczelinę i sprowadził monstra do PyLandii. Napisz pierwszy program, by dotrzeć do twierdzy.</p>
         <label htmlFor="quest-name">Imię bohatera</label>
         <input id="quest-name" value={name} onChange={e => change(e.target.value)}
           data-testid="input-name" placeholder="Wpisz imię" maxLength={64} required />
@@ -60,7 +60,7 @@ function View({s, step, name}: {s: Adventure; step: Step | null; name: string}) 
   const h = s.hero, f = s.enemy, pos = step ?? s, maxHp = stats(h).maxHp;
   return <section className="q-visual">
     <div className="q-title">
-      <h1>{zoneName[s.zone]}</h1>
+      <h1>{f?.id === "camchee" ? "Szczelina Camchee" : zoneName[s.zone]}</h1>
       <span>{f ? "Tura " + f.turn : "X " + pos.x + " · Y " + pos.y}</span>
     </div>
     <div className="q-frame">
@@ -80,13 +80,24 @@ function View({s, step, name}: {s: Adventure; step: Step | null; name: string}) 
     </div>
     {f && <div className="q-enemy">
       <span>Podatność <b>{f.weak}</b></span>
-      <span>Odporność <b>{f.id === "guardian" ? "inne typy" : f.resist}</b></span>
+      <span>Odporność <b>{f.id === "guardian" || f.id === "camchee" ? "inne typy" : f.resist}</b></span>
       <span>Cios <b>{f.direction === "up" ? "z góry" : "z boku"}</b></span>
     </div>}
-    <div className="q-objective" data-testid={s.removed.includes("keeper") ? "quest-complete" : undefined}>
-      {s.removed.includes("keeper") && !f ? <Trophy size={18}/> : <MapIcon size={18}/>}
+    {f && h.skills.length > 0 && <div className="q-cds" aria-label="Czas odnowienia umiejętności">
+      {skills.filter(skill => h.skills.includes(skill.id)).map(skill => {
+        const left = cooldown(h, skill.id);
+        return <span key={skill.id} data-testid={"quest-cd-" + skill.id} data-resting={left > 0}>
+          {skill.name} · {left ? left + (left === 1 ? " tura" : " tury") : "gotowe"}
+        </span>;
+      })}
+    </div>}
+    <div className="q-objective" data-testid={s.removed.includes("camchee") ? "quest-complete" :
+      s.removed.includes("keeper") && !f ? "quest-portal" : undefined}>
+      {s.removed.includes("camchee") && !f ? <Trophy size={18}/> : <MapIcon size={18}/>}
       {goal(s)}
     </div>
+    {f?.id === "camchee" && camcheePhase(f) >= 2 &&
+      <p className="q-phase">Użyj dodge() i counterattack() w tej samej turze. Sam atak nie przebije osłony.</p>}
   </section>;
 }
 
@@ -152,7 +163,10 @@ export function QuestSession({playerId, name}: {playerId: number; name: string})
       if (ref.current !== controller) return;
       const result = play(s, actions);
       if (result.warning) {
-        setNotice("Tura wstrzymana. Możesz jeszcze zmienić decyzję.");
+        // The warning itself spends Insight. Persist its cooldown before the
+        // player cancels, confirms or reloads this turn.
+        change({...save, state: result.state});
+        setNotice("Tura wstrzymana. Przeczucie odnawia się przez 2 tury.");
         setPending({ actions, out, message: result.warning });
         return;
       }
@@ -198,7 +212,10 @@ export function QuestSession({playerId, name}: {playerId: number; name: string})
           <View s={s} step={step} name={name}/>
           <div className={"q-log" + (error ? " is-error" : "")} data-testid="quest-log" role="status">
             {busy || notice || (s.enemy ? "Sprawdź podatność. Ustaw wartość moc i uruchom kod." :
-              "Uruchom kod poniżej lub wstaw własną komendę. Księga zawiera mapę celów i przykłady.")}
+              s.removed.includes("camchee") ? "Szczelina jest zamknięta. W plecaku czeka Serce PyLandii." :
+              s.removed.includes("keeper") ? "Pod tronem Strażnika otworzył się portal do Camchee." :
+              s.zone === "keep" ? "Wznawiasz wyprawę w twierdzy. W Księdze znajdziesz mapę i przykłady kodu." :
+              "Camchee sprowadził monstra do PyLandii. Uruchom kod, by ruszyć w stronę twierdzy.")}
           </div>
         </div>
         <section className="q-right">
@@ -212,7 +229,7 @@ export function QuestSession({playerId, name}: {playerId: number; name: string})
                 onChange={text => {setPending(null); change({...save, code: text});}}/>
               {pending && <div className="q-warning" role="alert" ref={warningRef} data-testid="quest-warning">
                 <p><Eye size={18}/>{pending.message}</p>
-                <div><button data-testid="quest-cancel" onClick={() => {setPending(null); setNotice("Akcja anulowana. Wybierz inny ruch.");}}>Popraw kod</button>
+                <div><button data-testid="quest-cancel" onClick={() => {setPending(null); setNotice("Akcja anulowana. Przez 2 tury atakujesz bez ostrzeżenia.");}}>Popraw kod</button>
                   <button data-testid="quest-force" onClick={() => commit(play(s, pending.actions, true), pending.out)}>Ryzykuj</button></div>
               </div>}
               <button className="q-play" data-testid="quest-run" disabled={!!busy || !code.trim() || !!pending}

@@ -9,7 +9,8 @@ Wybierz **PyQuest 2.0** na stronie głównej albo otwórz `#/quest`. Na telefoni
 1. W obozie zacznij od nauki umiejętności i założenia pancerza. Przyciski wstawiają kod do edytora. Dopiero **Uruchom kod** wykonuje program w Pythonie.
 2. Przemieść się od ogniska na północ. Wejdź do twierdzy komendą `enter()`. Po zmianie mapy rozpocznij kolejny program.
 3. Znajdź Golema Napisów cztery pola dalej na północ. Po zwycięstwie wybierz się do skarbca na wschodzie lub do Strażnika Typów trzy pola na północ. Podatność Strażnika zmienia się po każdym celnym ataku.
-4. Odwiedź Mirę i kram w dolinie. Rozmowa przez `talk()`, zbiór ziół przez `collect()` i warzenie przez `craft("potion")` pozwolą wykonać poboczne zadanie. Położenie obiektów i przykłady znajdziesz w **Księdze**.
+4. Po pokonaniu Strażnika stań przy portalu na polu (8, 2). Użyj `enter()`, by wyzwać Camchee. To on otworzył szczelinę, przez którą monstra zaatakowały PyLandię. Kolejne fazy wymagają typu `str`, kontry typu `bool` i kontry typu `float`. Nagrodą za zwycięstwo jest talizman Serce PyLandii.
+5. Odwiedź Mirę i kram w dolinie. Rozmowa przez `talk()`, zbiór ziół przez `collect()` i warzenie przez `craft("potion")` pozwolą wykonać poboczne zadanie. Położenie obiektów i przykłady znajdziesz w **Księdze**.
 
 ```python
 learn("insight")
@@ -31,7 +32,8 @@ counterattack(moc)
 ```
 
 - **Przeczucie** kosztuje jeden punkt. Przed nieskuteczną akcją umożliwia poprawę kodu lub świadome wykonanie ryzykownego ruchu. Błąd Pythona zawsze anuluje cały plan. Po prawidłowym uruchomieniu przeszkoda, przeciwnik i zmiana mapy zatrzymują kolejne kroki.
-- **Rozwój** obejmuje 12 umiejętności, 4 ścieżki i 9 przedmiotów. Bohater dostaje punkt co poziom aż do 50. Nowe spotkania skalują się z poziomem. Po porażce bohater wraca do ogniska. Przy miejscu porażki użyj `recover()` do odzyskania utraconego złota.
+- **Czas odnowienia** wszystkich umiejętności wynosi od 1 do 3 pełnych tur walki. Zdolności uruchamiają się przy spełnieniu ich warunków. Przeczucie zużywa się już przy ostrzeżeniu. Anulowanie ataku zachowuje turę i HP. Do następnego ostrzeżenia muszą minąć dwie rozegrane tury. Odnowienia nie przyspiesza błąd składni, odświeżenie strony ani chodzenie. Użyj `rest()` przy ognisku, aby odnowić zdolności. W Pythonie odczytasz czas odnowienia przez `player.cooldowns.get("insight", 0)`.
+- **Rozwój** obejmuje 12 umiejętności, 4 ścieżki i 10 przedmiotów. Bohater dostaje punkt co poziom aż do 50. Nowe spotkania skalują się z poziomem. Po porażce bohater wraca do ogniska. Przy miejscu porażki użyj `recover()` do odzyskania utraconego złota.
 - **Funkcje** przechowują własny kod ładowany w każdej turze. Skrypt widzi początkowy stan tury, a zaplanowane ruchy aktualizują przewidywane współrzędne. Właściwe akcje rozlicza gra. W jednym programie można zaplanować do 40 akcji. Długie lub nieskończone pętle zatrzyma limit wykonania.
 - **Zapis** wyprawy jest lokalny dla postaci i przeglądarki, także w wydaniu z serwerem. Własne XP, stan walki, sprzęt, funkcje i kod RPG są niezależne od klasycznej kampanii. Wyczyszczenie danych strony lub reset postępu w profilu usuwa również ten zapis.
 
@@ -145,4 +147,4 @@ Test mobilny używa WebKit z profilem iPhone 17 Pro. Wymaga aktualnego Playwrigh
 Po `npm run build:static` uruchom także `npm run test:arena`. Test WebKit przechodzi wszystkie 12 faz, sprawdza przegraną, wznowienie pojedynku, wyposażenie, użycie zdolności oraz zapis postępów.
 
 
-Po zbudowaniu wydania statycznego `npm run test:quest` uruchamia testy komend w CPythonie i przejście pierwszego lochu w WebKit. Obejmuje zakup Przeczucia, założenie pancerza, błąd składni, odwołanie nieudanej kontry lub ataku, przeładowanie strony i cztery typy Strażnika. Testy reguł i map uruchamia `npm test`.
+Po zbudowaniu wydania statycznego `npm run test:quest` uruchamia testy komend w CPythonie i przejście pierwszego lochu w WebKit. Obejmuje zakup Przeczucia, założenie pancerza, błąd składni, anulowanie ataku, zapis czasu odnowienia, przeładowanie strony, cztery typy Strażnika i finał z Camchee. Testy reguł i map uruchamia `npm test`.
