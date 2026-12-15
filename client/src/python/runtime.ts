@@ -25,17 +25,17 @@ async function readFile(url: string) {
   if (!response.ok || response.headers.get("content-type")?.includes("text/html")) {
     throw new Error("Nie udało się pobrać Pythona.");
   }
-  return response.blob();
+  return response.arrayBuffer();
 }
 
 // Only runtime binaries are cached. Every execution gets a fresh interpreter.
-let files: Promise<Blob[]> | undefined;
+let files: Promise<ArrayBuffer[]> | undefined;
 function loadFiles() {
   // Vite transforms .js responses in development, even when requested by fetch.
   // Read their source verbatim to keep the worker a classic script in both builds.
   return files ??= Promise.all([
-    import.meta.env.DEV ? import("pyodide/pyodide.js?raw").then(m => new Blob([m.default])) : readFile(bootstrapURL),
-    import.meta.env.DEV ? import("pyodide/pyodide.asm.js?raw").then(m => new Blob([m.default])) : readFile(asmURL),
+    import.meta.env.DEV ? import("pyodide/pyodide.js?raw").then(m => new TextEncoder().encode(m.default).buffer) : readFile(bootstrapURL),
+    import.meta.env.DEV ? import("pyodide/pyodide.asm.js?raw").then(m => new TextEncoder().encode(m.default).buffer) : readFile(asmURL),
     ...[wasmURL, stdlibURL, lockURL].map(readFile),
   ])
     .catch(error => { files = undefined; throw error; });
@@ -88,10 +88,18 @@ export function executePython(request: PythonRequest, signal: AbortSignal, onRun
       if (disposed) return;
       frame.onload = () => {
         if (disposed) return;
-        frame.contentWindow!.postMessage(
-          { bootstrap, asm, wasm, stdlib, lockfile, workerSource, harness, request },
-          "*", [channel.port2],
-        );
+        // Avoid cross-origin Blob reads inside WebKit. Copy cached bytes once,
+        // then transfer ownership to the frame and on to its disposable worker.
+        const payload = {
+          bootstrap: bootstrap.slice(0), asm: asm.slice(0), wasm: wasm.slice(0),
+          stdlib: stdlib.slice(0), lockfile: lockfile.slice(0),
+        };
+        try {
+          frame.contentWindow!.postMessage(
+            { ...payload, workerSource, harness, request },
+            "*", [channel.port2, ...Object.values(payload)],
+          );
+        } catch { fail(failure); }
       };
       frame.srcdoc = sandbox;
       document.body.append(frame);

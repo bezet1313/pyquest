@@ -8,9 +8,12 @@
     removeEventListener("message", start);
     const port = event.ports[0];
     const { bootstrap, asm, workerSource, ...payload } = event.data;
-    let worker;
+    let worker, url;
     function closeWorker() {
       worker?.terminate();
+      // WebKit can still be resolving this opaque-origin URL after new Worker().
+      if (url) URL.revokeObjectURL(url);
+      url = undefined;
       port.close();
     }
     function fail() {
@@ -19,9 +22,8 @@
     }
     try {
       const file = new Blob([bootstrap, "\n", asm, "\n", workerSource], {type: "text/javascript"});
-      const url = URL.createObjectURL(file);
+      url = URL.createObjectURL(file);
       worker = new Worker(url);
-      URL.revokeObjectURL(url);
       worker.onerror = fail;
       worker.onmessage = ({ data }) => {
         port.postMessage(data);
@@ -29,7 +31,7 @@
       };
       port.onmessage = closeWorker;
       addEventListener("pagehide", closeWorker, {once: true});
-      worker.postMessage(payload);
+      worker.postMessage(payload, [payload.wasm, payload.stdlib, payload.lockfile]);
     } catch { fail(); }
   });
 </script>
