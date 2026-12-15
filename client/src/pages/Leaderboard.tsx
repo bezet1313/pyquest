@@ -1,8 +1,8 @@
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { api, type LeaderboardPlayer } from "@/lib/api";
 import { getPlayerId } from "@/lib/player";
-import type { Player } from "@shared/schema";
+
 
 const RANKS = [
   { icon: "🏆", label: "Arcymag", color: "#c9962a" },
@@ -14,9 +14,9 @@ export default function Leaderboard() {
   const [, navigate] = useLocation();
   const playerId = getPlayerId();
 
-  const { data: players = [], isLoading } = useQuery<Player[]>({
+  const { data: players = [], isLoading, isError, refetch } = useQuery<LeaderboardPlayer[]>({
     queryKey: ["/api/players"],
-    queryFn: () => apiRequest("GET", "/api/players"),
+    queryFn: api.getAllPlayers,
   });
 
   const sorted = [...players].sort((a, b) => b.totalXp - a.totalXp);
@@ -39,12 +39,14 @@ export default function Leaderboard() {
           <div className="loading-screen">
             <div className="snake-loader">🔥</div>
           </div>
+        ) : isError ? (
+          <button className="btn-secondary" onClick={() => refetch()}>Nie wczytano rankingu. Ponów</button>
         ) : sorted.length < 10 ? (
           <div className="empty-state" data-testid="leaderboard-hidden">
             <p style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>⚔️</p>
             <p style={{ fontWeight: 600, marginBottom: "0.25rem" }}>Tablica czeka na bohaterów</p>
             <p style={{ color: "var(--color-muted, #9c8a8a)", fontSize: "0.9rem" }}>
-              Tablica Chwały otwiera się gdy dotrze tu {10 - sorted.length} {10 - sorted.length === 1 ? "bohater" : "bohaterów"} więcej.
+              Ranking będzie dostępny od 10 postaci. Brakuje jeszcze {10 - sorted.length}.
             </p>
           </div>
         ) : (

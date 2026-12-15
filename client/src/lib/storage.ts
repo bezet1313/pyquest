@@ -1,11 +1,8 @@
-/**
- * Storage abstraction layer
- * - Web (iframe/dev): calls Express API
- * - Native (Capacitor / Electron): uses localStorage directly
- *
- * Detection: window.__NATIVE__ is injected by Electron preload.
- * Capacitor is detected via window.Capacitor?.isNativePlatform().
- */
+import {
+  activeStreak, dayKey, evaluateAttempt, legacyBestXp, levelFor, settleAttempt,
+  type Attempt, type Receipt,
+} from "@shared/game";
+import type { LessonProgress, Player } from "@shared/schema";
 
 declare global {
   interface Window {
@@ -15,161 +12,153 @@ declare global {
 }
 
 export function isNative(): boolean {
-  return (
-    window.__NATIVE__ === true ||
-    (typeof window.Capacitor !== "undefined" && window.Capacitor.isNativePlatform())
-  );
+  return window.__NATIVE__ === true || window.Capacitor?.isNativePlatform() === true;
 }
 
-// ── Local storage helpers ──────────────────────────────────────────
-const PLAYER_KEY = "pyquest_player";
-const PROGRESS_KEY = "pyquest_progress";
+const STATE_KEY = "pyquest_native_v2";
+type Summary = LessonProgress & { bestXp?: number; lastPassedDay?: string };
+type LocalState = {
+  players: Player[];
+  progress: Summary[];
+  attempts: { playerId: number; attemptId: string; fingerprint: string; receipt: Receipt }[];
+};
 
-export interface LocalPlayer {
-  id: number;
-  name: string;
-  avatar: string;
-  totalXp: number;
-  level: number;
-  streak: number;
-  lastActiveDate: string | null;
-  completedLessons: string; // JSON array
-  createdAt: string;
+// Read the old arrays until the first successful write. Never replace an unreadable save.
+function load(): LocalState {
+  const saved = localStorage.getItem(STATE_KEY);
+  if (saved !== null) return JSON.parse(saved);
+
+  const players: Player[] = JSON.parse(localStorage.getItem("pyquest_player") ?? "[]");
+  const progress: Summary[] = JSON.parse(localStorage.getItem("pyquest_progress") ?? "[]");
+  // A legacy reset could leave completed progress behind after clearing the profile.
+  const current = progress.filter((entry) => {
+    const player = players.find((p) => p.id === entry.playerId);
+    return player && (!entry.completed || JSON.parse(player.completedLessons).includes(entry.lessonId));
+  });
+  return { players, progress: current, attempts: [] };
 }
 
-export interface LocalProgress {
-  id: number;
-  playerId: number;
-  lessonId: string;
-  chapterId: string;
-  score: number;
-  maxScore: number;
-  attempts: number;
-  completed: boolean;
-  completedAt: string | null;
+function save(state: LocalState) {
+  // One write means an out-of-quota error cannot save XP without its matching receipt.
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 
-function loadPlayers(): LocalPlayer[] {
-  try {
-    return JSON.parse(localStorage.getItem(PLAYER_KEY) || "[]");
-  } catch {
-    return [];
-  }
+function findPlayer(state: LocalState, id: number) {
+  const player = state.players.find((p) => p.id === id);
+  if (!player) throw new Error("404: Nie znaleziono postaci.");
+  return player;
 }
 
-function savePlayers(players: LocalPlayer[]) {
-  localStorage.setItem(PLAYER_KEY, JSON.stringify(players));
+function dailyCount(state: LocalState, id: number, today: string) {
+  return state.progress.filter((p) => p.playerId === id && p.lastPassedDay === today).length;
 }
 
-function loadProgress(): LocalProgress[] {
-  try {
-    return JSON.parse(localStorage.getItem(PROGRESS_KEY) || "[]");
-  } catch {
-    return [];
-  }
+function nextId(rows: { id: number }[]) {
+  return rows.reduce((id, row) => Math.max(id, row.id + 1), Date.now());
 }
 
-function saveProgress(progress: LocalProgress[]) {
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
-}
-
-// ── Native API (mirrors server API shape) ─────────────────────────
+const initialProgress = {
+  totalXp: 0, level: 1, streak: 0, lastActiveDate: null, completedLessons: "[]",
+};
 
 export const nativeApi = {
-  createPlayer(data: { name: string; avatar: string }): LocalPlayer {
-    const players = loadPlayers();
-    const player: LocalPlayer = {
-      id: Date.now(),
-      name: data.name,
-      avatar: data.avatar,
-      totalXp: 0,
-      level: 1,
-      streak: 0,
-      lastActiveDate: null,
-      completedLessons: "[]",
+  createPlayer(data: Pick<Player, "name" | "avatar">): Player {
+    const name = data.name.trim();
+    const avatar = data.avatar.trim();
+    if (!name || name.length > 64 || !avatar || avatar.length > 32) {
+      throw new Error("400: Nieprawidłowe dane postaci.");
+    }
+    const state = load();
+    const player = {
+      id: nextId(state.players),
+      name, avatar,
+      ...initialProgress,
       createdAt: new Date().toISOString(),
     };
-    players.push(player);
-    savePlayers(players);
-    return player;
+    state.players.push(player);
+    save(state);
+    return { ...player, dailyCount: 0 };
   },
 
-  getPlayer(id: number): LocalPlayer | undefined {
-    return loadPlayers().find((p) => p.id === id);
+  getPlayer(id: number): Player {
+    const state = load();
+    const player = findPlayer(state, id);
+    return {
+      ...player,
+      level: levelFor(player.totalXp),
+      streak: activeStreak(player.streak, player.lastActiveDate),
+      dailyCount: dailyCount(state, id, dayKey()),
+    };
   },
 
-  updatePlayer(id: number, data: Partial<LocalPlayer>): LocalPlayer | undefined {
-    const players = loadPlayers();
-    const idx = players.findIndex((p) => p.id === id);
-    if (idx === -1) return undefined;
-    players[idx] = { ...players[idx], ...data };
-    savePlayers(players);
-    return players[idx];
+  resetPlayer(id: number): Player {
+    const state = load();
+    const player = findPlayer(state, id);
+    Object.assign(player, initialProgress);
+    state.progress = state.progress.filter((p) => p.playerId !== id);
+    state.attempts = state.attempts.filter((a) => a.playerId !== id);
+    save(state);
+    return { ...player, dailyCount: 0 };
   },
 
-  getAllPlayers(): LocalPlayer[] {
-    return loadPlayers().sort((a, b) => b.totalXp - a.totalXp);
+  getAllPlayers() {
+    return load().players
+      .sort((a, b) => b.totalXp - a.totalXp)
+      .map(({ id, name, avatar, totalXp, completedLessons }) =>
+        ({ id, name, avatar, totalXp, level: levelFor(totalXp), completedLessons }));
   },
 
-  upsertProgress(data: Omit<LocalProgress, "id">): LocalProgress {
-    const all = loadProgress();
-    const existing = all.find(
-      (p) => p.playerId === data.playerId && p.lessonId === data.lessonId
-    );
-    if (existing) {
-      Object.assign(existing, data);
-      saveProgress(all);
-
-      // Update player XP if newly completed
-      if (data.completed) {
-        const player = nativeApi.getPlayer(data.playerId);
-        if (player) {
-          const completedLessons: string[] = JSON.parse(player.completedLessons || "[]");
-          if (!completedLessons.includes(data.lessonId)) {
-            completedLessons.push(data.lessonId);
-            const xpGain = Math.round((data.score / data.maxScore) * 50);
-            const newXp = player.totalXp + xpGain;
-            const newLevel = Math.floor(newXp / 200) + 1;
-            nativeApi.updatePlayer(data.playerId, {
-              completedLessons: JSON.stringify(completedLessons),
-              totalXp: newXp,
-              level: newLevel,
-              lastActiveDate: new Date().toISOString().split("T")[0],
-            });
-          }
-        }
-      }
-
-      return existing;
-    } else {
-      const record: LocalProgress = { id: Date.now(), ...data };
-      all.push(record);
-      saveProgress(all);
-
-      if (data.completed) {
-        const player = nativeApi.getPlayer(data.playerId);
-        if (player) {
-          const completedLessons: string[] = JSON.parse(player.completedLessons || "[]");
-          if (!completedLessons.includes(data.lessonId)) {
-            completedLessons.push(data.lessonId);
-            const xpGain = Math.round((data.score / data.maxScore) * 50);
-            const newXp = player.totalXp + xpGain;
-            const newLevel = Math.floor(newXp / 200) + 1;
-            nativeApi.updatePlayer(data.playerId, {
-              completedLessons: JSON.stringify(completedLessons),
-              totalXp: newXp,
-              level: newLevel,
-              lastActiveDate: new Date().toISOString().split("T")[0],
-            });
-          }
-        }
-      }
-
-      return record;
+  async saveProgress(attempt: Attempt): Promise<Receipt> {
+    const { playerId, lessonId, attemptId, answers } = attempt;
+    // Keep retries verifiable without retaining the user's source code.
+    const input = new TextEncoder().encode(JSON.stringify([playerId, lessonId, answers]));
+    const digest = await crypto.subtle.digest("SHA-256", input);
+    const fingerprint = btoa(String.fromCharCode(...new Uint8Array(digest)));
+    const state = load();
+    const player = findPlayer(state, playerId);
+    const previous = state.attempts.find((a) => a.attemptId === attemptId);
+    if (previous) {
+      if (previous.fingerprint !== fingerprint) throw new Error("409: Ta próba została już zapisana z innymi odpowiedziami.");
+      return previous.receipt;
     }
+
+    const result = evaluateAttempt(attempt);
+    const today = dayKey();
+    const prior = state.progress.find((p) => p.playerId === playerId && p.lessonId === lessonId);
+    const passed = JSON.parse(player.completedLessons).includes(lessonId);
+    const bestXp = prior?.bestXp ?? (passed ? legacyBestXp(prior) : 0);
+    const { awardedXp, ...updated } = settleAttempt(player, result, bestXp, today);
+    Object.assign(player, updated);
+
+    const summary: Summary = prior ?? {
+      id: nextId(state.progress), playerId, lessonId, chapterId: result.chapterId,
+      score: 0, maxScore: 100, attempts: 0, completed: false, completedAt: null,
+    };
+    if (!prior) state.progress.push(summary);
+    summary.attempts += 1;
+    summary.bestXp = bestXp + awardedXp;
+    if (result.completed && !passed) summary.score = result.score;
+    else if (result.completed === passed) summary.score = Math.max(summary.score, result.score);
+    summary.completed = passed || result.completed;
+    if (result.completed) {
+      summary.completedAt ??= new Date().toISOString();
+      summary.lastPassedDay = today;
+    }
+
+    const receipt = {
+      awardedXp, totalXp: player.totalXp, level: player.level,
+      streak: activeStreak(player.streak, player.lastActiveDate, today),
+      dailyCount: dailyCount(state, playerId, today),
+      completed: result.completed, score: result.score,
+    };
+    state.attempts.push({ playerId, attemptId, fingerprint, receipt });
+    save(state);
+    return receipt;
   },
 
-  getProgress(playerId: number): LocalProgress[] {
-    return loadProgress().filter((p) => p.playerId === playerId);
+  getProgress(playerId: number): LessonProgress[] {
+    const state = load();
+    return state.progress.filter((p) => p.playerId === playerId)
+      .map(({ bestXp, lastPassedDay, ...summary }) => summary);
   },
 };

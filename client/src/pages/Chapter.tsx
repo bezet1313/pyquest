@@ -1,22 +1,16 @@
 import { useLocation, useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { perfectBonus } from "@shared/game";
 import { curriculum } from "@/data/curriculum";
-import { getPlayerId } from "@/lib/player";
-import type { Player } from "@shared/schema";
+import { PlayerStatus, usePlayer } from "@/components/PlayerStatus";
 
 export default function Chapter() {
   const { chapterId } = useParams<{ chapterId: string }>();
   const [, navigate] = useLocation();
-  const playerId = getPlayerId();
+  const { data: player, error, refetch } = usePlayer();
 
   const chapter = curriculum.find((c) => c.id === chapterId);
 
-  const { data: player } = useQuery<Player>({
-    queryKey: ["/api/players", playerId],
-    queryFn: () => apiRequest("GET", `/api/players/${playerId}`),
-    enabled: !!playerId,
-  });
+  if (!player) return <PlayerStatus error={error} retry={refetch} />;
 
   if (!chapter) {
     return (
@@ -102,7 +96,7 @@ export default function Chapter() {
                   </span>
                 </div>
                 <div className="lesson-row-meta">
-                  <span className="lesson-xp">{lessonXp} XP</span>
+                  <span className="lesson-xp">do {lessonXp + perfectBonus(lessonXp)} XP</span>
                   {isDone && <span className="lesson-done-badge">✦</span>}
                 </div>
               </button>

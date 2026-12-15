@@ -1,167 +1,97 @@
-/**
- * Player session persistence.
- * Uses localStorage so the session survives page refreshes and app restarts.
- * Falls back gracefully if localStorage is unavailable (sandboxed iframe).
- */
+import { curriculum, getLessonById } from "@/data/curriculum";
+import { evaluateAttempt, isCorrect, MAX_HP, type Attempt } from "@shared/game";
 
 const PLAYER_ID_KEY = "pyquest_player_id";
 const LAST_LESSON_KEY = "pyquest_last_lesson";
 const LAST_CHAPTER_KEY = "pyquest_last_chapter";
-const PLAYER_CLASS_KEY = "pyquest_player_class";
-const STREAK_KEY = "pyquest_streak";
-const STREAK_DATE_KEY = "pyquest_streak_date"; // ISO date string YYYY-MM-DD
 
-export function lsGet(key: string): string | null {
+function get(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function set(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* session remains in memory */ }
+}
+function remove(key: string) {
+  try { localStorage.removeItem(key); } catch { /* storage disabled */ }
+}
+
+let memoryId: number | null = null;
+export function getPlayerId() {
+  const id = Number(get(PLAYER_ID_KEY));
+  return Number.isSafeInteger(id) && id > 0 ? id : memoryId;
+}
+
+export function setPlayerId(id: number) {
+  memoryId = id;
+  set(PLAYER_ID_KEY, String(id));
+}
+
+export function clearPlayer() {
+  memoryId = null;
+  remove(PLAYER_ID_KEY);
+  clearLastLesson();
+}
+
+export function setLastLesson(lessonId: string, chapterId: string) {
+  set(LAST_LESSON_KEY, lessonId);
+  set(LAST_CHAPTER_KEY, chapterId);
+}
+export function getLastLesson() {
+  const lessonId = get(LAST_LESSON_KEY);
+  const chapterId = get(LAST_CHAPTER_KEY);
+  return lessonId && chapterId ? { lessonId, chapterId } : null;
+}
+export function clearLastLesson() {
+  remove(LAST_LESSON_KEY);
+  remove(LAST_CHAPTER_KEY);
+}
+
+export type Draft = Attempt & { code?: string };
+const draftKey = (playerId: number, lessonId: string) => `pyquest_v1.1_${playerId}_${lessonId}`;
+
+export function newDraft(playerId: number, lessonId: string): Draft {
+  // randomUUID is unavailable on some local HTTP installations.
+  const attemptId = crypto.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, slot => {
+    const digit = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+    return (slot === "x" ? digit : (digit & 3) | 8).toString(16);
+  });
+  return { playerId, lessonId, attemptId, answers: [] };
+}
+
+export function loadDraft(playerId: number, lessonId: string): Draft | null {
+  const raw = get(draftKey(playerId, lessonId));
+  if (!raw) return null;
   try {
-    return localStorage.getItem(key);
+    const draft: Draft = JSON.parse(raw);
+    const questions = getLessonById(lessonId)!.lesson.questions;
+    if (draft.playerId !== playerId || draft.lessonId !== lessonId ||
+        typeof draft.attemptId !== "string" || !Array.isArray(draft.answers) ||
+        draft.answers.length > questions.length ||
+        (draft.code != null && typeof draft.code !== "string")) return null;
+    const mistakes = draft.answers.filter((answer, i) => !isCorrect(questions[i], answer)).length;
+    if (draft.answers.length === questions.length || mistakes >= MAX_HP) evaluateAttempt(draft);
+    return draft;
   } catch {
     return null;
   }
 }
 
-export function lsSet(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // silently ignore in sandboxed environments
+export function saveDraft(draft: Draft) {
+  set(draftKey(draft.playerId, draft.lessonId), JSON.stringify(draft));
+}
+
+export function finishDraft(draft: Draft) {
+  if (loadDraft(draft.playerId, draft.lessonId)?.attemptId !== draft.attemptId) return;
+  remove(draftKey(draft.playerId, draft.lessonId));
+  if (getPlayerId() === draft.playerId && getLastLesson()?.lessonId === draft.lessonId) clearLastLesson();
+}
+
+export function clearProgress(playerId: number) {
+  for (const chapter of curriculum) {
+    for (const lesson of chapter.lessons) remove(draftKey(playerId, lesson.id));
   }
-}
-
-export function lsRemove(key: string) {
-  try {
-    localStorage.removeItem(key);
-  } catch {}
-}
-
-// In-memory fallback for sandboxed preview
-let _memPlayerId: number | null = null;
-
-export function getPlayerId(): number | null {
-  const stored = lsGet(PLAYER_ID_KEY);
-  if (stored) return Number(stored);
-  return _memPlayerId;
-}
-
-export function setPlayerId(id: number) {
-  _memPlayerId = id;
-  lsSet(PLAYER_ID_KEY, String(id));
-}
-
-export function clearPlayer() {
-  _memPlayerId = null;
-  lsRemove(PLAYER_ID_KEY);
-  lsRemove(LAST_LESSON_KEY);
-  lsRemove(LAST_CHAPTER_KEY);
-  lsRemove(PLAYER_CLASS_KEY);
-  lsRemove(STREAK_KEY);
-  lsRemove(STREAK_DATE_KEY);
-}
-
-// ── Last position tracking ────────────────────────────────────────
-
-export function setLastLesson(lessonId: string, chapterId: string) {
-  lsSet(LAST_LESSON_KEY, lessonId);
-  lsSet(LAST_CHAPTER_KEY, chapterId);
-}
-
-export function getLastLesson(): { lessonId: string; chapterId: string } | null {
-  const lessonId = lsGet(LAST_LESSON_KEY);
-  const chapterId = lsGet(LAST_CHAPTER_KEY);
-  if (lessonId && chapterId) return { lessonId, chapterId };
-  return null;
-}
-
-export function clearLastLesson() {
-  lsRemove(LAST_LESSON_KEY);
-  lsRemove(LAST_CHAPTER_KEY);
-}
-
-// ── Player class ──────────────────────────────────────────────────
-
-export type PlayerClass = "warrior" | "mage" | "rogue";
-
-export function getPlayerClass(): PlayerClass | null {
-  const v = lsGet(PLAYER_CLASS_KEY);
-  if (v === "warrior" || v === "mage" || v === "rogue") return v;
-  return null;
-}
-
-export function setPlayerClass(cls: PlayerClass) {
-  lsSet(PLAYER_CLASS_KEY, cls);
-}
-
-// ── Streak system ─────────────────────────────────────────────────
-
-function todayDateStr(): string {
-  return new Date().toISOString().split("T")[0]; // YYYY-MM-DD
-}
-
-function yesterdayDateStr(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().split("T")[0];
-}
-
-export function getStreak(): number {
-  return parseInt(lsGet(STREAK_KEY) ?? "0", 10);
-}
-
-export function getStreakDate(): string | null {
-  return lsGet(STREAK_DATE_KEY);
-}
-
-/**
- * Call once after a lesson is successfully completed.
- * - Same day as last completion: streak unchanged (already counted today)
- * - Next day after last completion: streak +1
- * - Any gap > 1 day: streak resets to 1
- * Returns the new streak value.
- */
-export function recordLessonCompleted(): number {
-  const today = todayDateStr();
-  const lastDate = getStreakDate();
-  let streak = getStreak();
-
-  if (lastDate === today) {
-    // already completed a lesson today — no change
-    return streak;
-  } else if (lastDate === yesterdayDateStr()) {
-    // consecutive day — increment
-    streak += 1;
-  } else {
-    // gap or first time — reset to 1
-    streak = 1;
-  }
-
-  lsSet(STREAK_KEY, String(streak));
-  lsSet(STREAK_DATE_KEY, today);
-  return streak;
-}
-
-/**
- * Returns true if the streak is at risk:
- * player has a streak > 0 but hasn't completed a lesson today.
- */
-export function isStreakAtRisk(): boolean {
-  const streak = getStreak();
-  if (streak === 0) return false;
-  const lastDate = getStreakDate();
-  const today = todayDateStr();
-  return lastDate !== today;
-}
-
-// ── Daily goal (localStorage only) ───────────────────────────────
-
-export function getDailyGoalKey(): string {
-  return `pyquest_daily_${todayDateStr()}`;
-}
-
-export function getDailyCount(): number {
-  return parseInt(lsGet(getDailyGoalKey()) ?? "0", 10);
-}
-
-export function incrementDailyCount() {
-  const key = getDailyGoalKey();
-  const cur = parseInt(lsGet(key) ?? "0", 10);
-  lsSet(key, String(cur + 1));
+  clearLastLesson();
+  // Obsolete unscoped counters from 1.0 are no longer read.
+  remove("pyquest_streak");
+  remove("pyquest_streak_date");
 }
