@@ -1,3 +1,4 @@
+import { clearArena } from "./arena";
 import { curriculum, getLessonById } from "@/data/curriculum";
 import { evaluateAttempt, isCorrect, MAX_HP, type Attempt } from "@shared/game";
 
@@ -103,6 +104,7 @@ export function passMission(playerId: number, id: string) {
 }
 
 export function clearProgress(playerId: number) {
+  clearArena(playerId);
   remove(labKey(playerId, "scratch"));
   for (const chapter of curriculum) {
     for (const lesson of chapter.lessons) {

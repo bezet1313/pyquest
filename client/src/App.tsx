@@ -3,6 +3,7 @@ import { useHashLocation } from "wouter/use-hash-location";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
+import Arena from "@/pages/Arena";
 import Lab from "@/pages/Lab";
 import Home from "@/pages/Home";
 import Chapter from "@/pages/Chapter";
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="/" component={Home} />
           <Route path="/chapter/:chapterId" component={Chapter} />
           <Route path="/lesson/:lessonId" component={Lesson} />
+          <Route path="/arena/:bossId?" component={Arena} />
           <Route path="/lab/:lessonId?" component={Lab} />
           <Route path="/profile" component={Profile} />
           <Route path="/leaderboard" component={Leaderboard} />

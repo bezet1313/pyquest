@@ -1,3 +1,4 @@
+import { ArenaLink } from "./Arena";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -181,6 +182,7 @@ export default function Home() {
           </span>
           <span aria-hidden>→</span>
         </button>
+        <ArenaLink playerId={player.id} />
         <div className="section-title">Poziomy lochu</div>
         <div className="chapters-grid">
           {curriculum.map((chapter) => {
