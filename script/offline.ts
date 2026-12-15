@@ -6,7 +6,7 @@ import { extname, join } from "node:path";
 const dist = process.argv[2] ?? "dist";
 const root = join(dist, "public");
 const asset = (name: string) => readFileSync(join(root, "assets", name));
-const target = join(dist, "PyQuest_1.3_beta_offline.html");
+const target = join(dist, "PyQuest_2.0_offline.html");
 const notices = readFileSync(new URL("../THIRD_PARTY_NOTICES.txt", import.meta.url), "utf8");
 const html = readFileSync(join(root, "index.html"), "utf8")
   .replace(/\s*<link\b[^>]*\bhref="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>/gi, "");

@@ -27,9 +27,12 @@
       worker.onerror = fail;
       worker.onmessage = ({ data }) => {
         port.postMessage(data);
-        if (data.type !== "running") closeWorker();
+        if (data.type !== "ready" && data.type !== "running") closeWorker();
       };
-      port.onmessage = closeWorker;
+      port.onmessage = ({ data }) => {
+        if (data === "stop") closeWorker();
+        else worker.postMessage(data);
+      };
       addEventListener("pagehide", closeWorker, {once: true});
       worker.postMessage(payload, [payload.wasm, payload.stdlib, payload.lockfile]);
     } catch { fail(); }

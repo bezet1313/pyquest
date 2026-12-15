@@ -66,7 +66,7 @@ export default function Profile() {
               <div className="confirm-icon">⚠️</div>
               <h3 className="confirm-title">Zresetować postęp?</h3>
               <p className="confirm-body">
-                Utracisz XP, passę, zaliczenia, historię prób, postęp na arenie, ekwipunek, szkice i kod zapisany w pracowni. Imię oraz klasa postaci pozostaną bez zmian.
+                Utracisz XP, passę, zaliczenia, historię prób, postęp na arenie, zapis RPG 2.0 wraz z funkcjami, ekwipunek, szkice i kod zapisany w pracowni. Imię oraz klasa postaci pozostaną bez zmian.
               </p>
               {resetProgress.isError && <p role="alert">Reset nie został potwierdzony. Spróbuj ponownie.</p>}
               <div className="confirm-actions">
@@ -166,7 +166,7 @@ export default function Profile() {
           <div className="danger-row">
             <div className="danger-info">
               <span className="danger-title">Resetuj postęp nauki</span>
-              <span className="danger-desc">Wyczyść XP, lekcje, misje i zapisany kod. Postać pozostaje.</span>
+              <span className="danger-desc">Wyczyść XP, lekcje, misje, RPG i zapisany kod. Postać pozostaje.</span>
             </div>
             <button
               className="btn-danger-outline"

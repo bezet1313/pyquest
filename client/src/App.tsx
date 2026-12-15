@@ -17,7 +17,8 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <Router hook={useHashLocation}>
         <Switch>
-          <Route path="/" component={Home} />
+          <Route path="/"><Home /></Route>
+          <Route path="/quest"><Home openQuest /></Route>
           <Route path="/chapter/:chapterId" component={Chapter} />
           <Route path="/lesson/:lessonId" component={Lesson} />
           <Route path="/arena/:bossId?" component={Arena} />

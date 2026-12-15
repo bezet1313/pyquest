@@ -1,3 +1,4 @@
+import { QuestSession, QuestLink, QuestStart } from "../quest/Quest";
 import { ArenaLink } from "./Arena";
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -33,7 +34,7 @@ function DungeonLogo({ size = 40 }: { size?: number }) {
   );
 }
 
-export default function Home() {
+export default function Home({ openQuest = false }: { openQuest?: boolean }) {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
 
@@ -57,6 +58,11 @@ export default function Home() {
   const totalLessons = getTotalLessons();
   const progress = totalLessons > 0 ? Math.round((completedIds.length / totalLessons) * 100) : 0;
 
+  if (openQuest) {
+    if (player) return <QuestSession key={player.id} playerId={player.id} name={player.name} />;
+    return <QuestStart name={playerName} change={setPlayerName} busy={createPlayer.isPending}
+      error={createPlayer.isError} start={() => createPlayer.mutate({ name: playerName.trim(), avatar: CLASSES[0].emoji })} />;
+  }
   if (!player) {
     return (
       <div className="onboarding-overlay">
@@ -129,6 +135,7 @@ export default function Home() {
       </header>
 
       <main className="main-content">
+        <QuestLink />
         {/* Resume banner if there's a last lesson */}
         {lastLesson && (() => {
           const found = getLessonById(lastLesson.lessonId);
