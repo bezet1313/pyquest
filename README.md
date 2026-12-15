@@ -1,4 +1,4 @@
-# PyQuest 1.2
+# PyQuest 1.3 beta 1
 
 Polskojęzyczna gra do nauki podstaw Pythona w klimacie lochów. Interfejs wykorzystuje React, Vite i TypeScript. Wersja webowa zapisuje wyniki przez Express i SQLite. Adapter lokalny korzysta z localStorage w środowisku oznaczonym jako natywne.
 
@@ -19,6 +19,24 @@ npm start
 ```
 
 Baza domyślnie znajduje się w pliku `data.db`. Możesz zmienić jej ścieżkę przez `PYQUEST_DB_PATH`. Przed pierwszym uruchomieniem nowej wersji wykonaj kopię istniejącej bazy przy zatrzymanym serwerze. Wersja 1.2 korzysta ze schematu 1.1. Zaktualizuj klienta i serwer jednocześnie, ponieważ zmienił się format odpowiedzi programistycznych. Serwer przyjmuje też zapisane próby z 1.1.
+
+## Arena strażników
+
+Wybierz **Arena strażników** na mapie lub w karcie postaci. Arena jest opcjonalna i niezależna od odblokowanych lekcji. Pierwsza walka jest dostępna od razu. Każda wygrana otwiera następne starcie. Sześć pojedynków zawiera 12 nowych zadań i 43 przypadki testowe w Pyodide.
+
+- Pokonanie strażnika wymaga rozwiązania dwóch zadań z jego rozdziału. „Uruchom” pozwala eksperymentować. „Zatwierdź” uruchamia testy. Poprawny kod otwiera pieczęć. Nieudana próba kosztuje serce lub zużywa tarczę. Przerwanie programu, przekroczenie czasu i błąd ładowania interpretera nie odbierają serca.
+- Zaczynasz z trzema sercami. Po utracie ostatniego serca możesz zacząć pojedynek od pierwszej fazy. Kod każdej fazy jest zapisywany oddzielnie. Wyjście z areny nie przerywa zapisanego pojedynku.
+- Po pierwszym zwycięstwie nad każdym strażnikiem rośnie ranga i otrzymujesz jedną nagrodę. Powtórki zachowują zdobyte przedmioty i rangę. Wybierz jeden z czterech talizmanów przed nową walką. Każdej z dwóch zdobytych umiejętności można użyć raz na pojedynek.
+- Postęp areny jest przechowywany lokalnie dla danej postaci. Gra zachowuje XP i odblokowane lekcje z wersji 1.2. Reset postaci usuwa też lokalny ekwipunek, szkice i zwycięstwa na arenie.
+
+| Strażnik | Temat | Nagroda |
+|---|---|---|
+| Ćma Iskra | Zmienne, napisy i liczby | Rubin życia, dodatkowe serce |
+| Żuraw Mgły | Warunki i pętle | Odnowa, przywrócenie serca |
+| Tkacz Snów | Funkcje i zasięg | Pieczęć opieki, tarcza na starcie |
+| Jeleń Gaju | Listy i słowniki | Osłona, tarcza na wybrany moment |
+| Żółw Archiwista | Klasy i dziedziczenie | Kropla źródła, leczenie po pierwszej fazie |
+| Smok Zorzy | Pętle i napisy | Korona mistrza, tarcza w każdej fazie |
 
 ## Pracownia Pythona
 
@@ -44,7 +62,7 @@ Aby utworzyć jeden plik HTML z grą, interpreterem i materiałami, wykonaj poni
 npm run build:offline
 ```
 
-Otwórz `dist/PyQuest_1.2_offline.html` w przeglądarce. Plik działa bez serwera. Korzysta z osobnego lokalnego profilu, a widoczność zapisu może zależeć od przeglądarki i ścieżki pliku. Zmiana urządzenia lub usunięcie danych przeglądarki może spowodować utratę postępu.
+Otwórz `dist/PyQuest_1.3_beta_offline.html` w przeglądarce. Plik działa bez serwera. Korzysta z osobnego lokalnego profilu, a widoczność zapisu może zależeć od przeglądarki i ścieżki pliku. Zmiana urządzenia lub usunięcie danych przeglądarki może spowodować utratę postępu.
 
 ## Kampania
 
@@ -90,3 +108,5 @@ Otwórz adres HTTPS gry bezpośrednio w Safari. Podgląd pobranego pliku HTML mo
 Do hostingu bez serwera Express służy `npm run build:static`. Wystaw cały katalog `dist/static` przez HTTPS razem z plikami w `assets`. Ta wersja przechowuje postaci, wyniki i szkice w przeglądarce. Inny adres lub inna przeglądarka oznacza osobny zapis. Zachowaj stare dane, jeśli chcesz wrócić do wcześniejszej wersji. Do dystrybucji dołącz `THIRD_PARTY_NOTICES.txt`.
 
 Test mobilny używa WebKit z profilem iPhone 17 Pro. Wymaga aktualnego Playwrighta z tym profilem. Po zbudowaniu wydania statycznego uruchom `python3 -m playwright install webkit` oraz `npm run test:mobile`. Opcjonalnie można ustawić `WEBKIT_PATH`. Test obejmuje widok bez JavaScriptu, dotyk, kolejne uruchomienia Pythona i zapis po odświeżeniu.
+
+Po `npm run build:static` uruchom także `npm run test:arena`. Test WebKit przechodzi wszystkie 12 faz, sprawdza przegraną, wznowienie pojedynku, wyposażenie, użycie zdolności oraz zapis postępów.

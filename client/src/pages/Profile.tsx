@@ -1,3 +1,4 @@
+import { ArenaLink } from "./Arena";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ export default function Profile() {
               <div className="confirm-icon">⚠️</div>
               <h3 className="confirm-title">Zresetować postęp?</h3>
               <p className="confirm-body">
-                Utracisz XP, passę, zaliczenia, historię prób, szkice i kod zapisany w pracowni. Imię oraz klasa postaci pozostaną bez zmian.
+                Utracisz XP, passę, zaliczenia, historię prób, postęp na arenie, ekwipunek, szkice i kod zapisany w pracowni. Imię oraz klasa postaci pozostaną bez zmian.
               </p>
               {resetProgress.isError && <p role="alert">Reset nie został potwierdzony. Spróbuj ponownie.</p>}
               <div className="confirm-actions">
@@ -137,6 +138,7 @@ export default function Profile() {
           </div>
         </div>
 
+        <ArenaLink playerId={player.id} />
         {/* Chapter progress */}
         <div className="section-title">Postęp w lochach</div>
         <div className="chapter-progress-list">

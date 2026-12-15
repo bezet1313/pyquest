@@ -60,7 +60,7 @@ type PanelProps = {
   readOnly?: boolean;
   testId?: string;
   onCodeChange?: (code: string) => void;
-  onSubmit?: (result: PythonResult) => void;
+  onSubmit?: (result: PythonResult, passed: boolean) => void;
   onPass?: () => void;
 };
 
@@ -106,9 +106,10 @@ export function PythonPanel({ initialCode, starter, checks = [], readOnly, testI
       setStatus("");
       setResult(output);
       if (test) {
-        onSubmit?.(output);
-        if (!output.error && !output.truncated && output.checks.length === checks.length &&
-            output.checks.every(row => row.passed)) onPass?.();
+        const passed = !output.error && !output.truncated && output.checks.length === checks.length &&
+          output.checks.every(row => row.passed);
+        onSubmit?.(output, passed);
+        if (passed) onPass?.();
       }
     } catch (error) {
       if (active.current === controller) setStatus(error instanceof Error ? error.message : "Spróbuj ponownie.");
