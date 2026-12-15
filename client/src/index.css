@@ -777,7 +777,7 @@ body::before {
   gap: var(--space-4);
   background: rgba(0,0,0,0.2);
 }
-.theory-questions-info { font-size: var(--text-sm); color: #a89278; font-style: italic; white-space: nowrap; }
+.theory-questions-info { font-size: var(--text-sm); color: #a89278; font-style: italic; }
 
 /* QUESTION CARD */
 .question-card {
@@ -1589,4 +1589,23 @@ body::before {
 .lesson-row-cta {
   border-color: var(--color-primary, #c9962a) !important;
   box-shadow: 0 0 10px rgba(201, 150, 42, 0.2), inset 0 0 0 1px rgba(201, 150, 42, 0.15) !important;
+}
+
+/* Lesson text preserves line breaks and Python indentation. */
+.theory-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.theory-text code { font-family: var(--font-mono); font-size: .9em; color: #c8e6c9; }
+.theory-text .theory-pre { margin-block: .5rem; border-radius: var(--radius-sm); }
+.theory-footer .btn-primary { flex: 0 0 auto; width: auto; }
+.error-screen, .save-status { padding: var(--space-5); text-align: center; }
+.error-screen .btn-primary { max-width: 22rem; }
+.save-status { display: grid; gap: var(--space-5); }
+.score-rule { font-size: var(--text-sm); color: var(--color-text-muted); }
+.fail-wrong-item { text-align: left; font-family: var(--font-body); font-size: var(--text-base); }
+.fail-wrong-item summary { padding: .5rem; cursor: pointer; color: var(--color-text); }
+.fail-wrong-item pre { padding: .5rem; color: #c8e6c9; font-size: var(--text-sm); }
+.resume-banner { width: 100%; text-align: left; }
+@media (max-width: 480px) {
+  .theory-footer { flex-direction: column; align-items: stretch; }
+  .complete-actions { grid-template-columns: 1fr; }
+  .complete-card { padding: var(--space-4); }
 }

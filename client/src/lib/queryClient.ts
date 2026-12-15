@@ -16,6 +16,7 @@ export async function apiRequest(
 ): Promise<any> {
   const res = await fetch(`${API_BASE}${url}`, {
     method,
+    signal: AbortSignal.timeout(15000),
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
   });
@@ -42,6 +43,7 @@ export const getQueryFn: <T>(options: {
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: "always",
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
@@ -49,6 +51,7 @@ export const queryClient = new QueryClient({
       retry: false,
     },
     mutations: {
+      networkMode: "always",
       retry: false,
     },
   },

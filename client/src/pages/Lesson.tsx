@@ -1,550 +1,137 @@
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { getLessonById } from "@/data/curriculum";
-import { getPlayerId, setLastLesson, clearLastLesson, recordLessonCompleted, incrementDailyCount, getStreak, isStreakAtRisk } from "@/lib/player";
-import type { Question } from "@/data/curriculum";
+import { QuestionCard } from "@/components/Questions";
+import { PlayerStatus, usePlayer } from "@/components/PlayerStatus";
+import { getLessonById, type Lesson as LessonData, type Chapter, type Question } from "@/data/curriculum";
+import { api } from "@/lib/api";
+import type { Player } from "@shared/schema";
+import { finishDraft, loadDraft, newDraft, saveDraft, setLastLesson, type Draft } from "@/lib/player";
+import { MAX_HP, isCorrect, requiredHits, perfectBonus, type Answer } from "@shared/game";
 
-const MAX_HP = 3;
-
-// ── Question components ──────────────────────────────────────────────
-
-function QuizQuestion({
-  q,
-  onAnswer,
-}: {
-  q: Question;
-  onAnswer: (correct: boolean) => void;
-}) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState(false);
-  const [showXpFloat, setShowXpFloat] = useState(false);
-  const [shake, setShake] = useState(false);
-
-  const check = (optId: string) => {
-    if (revealed) return;
-    setSelected(optId);
-    setRevealed(true);
-    const opt = q.options!.find((o) => o.id === optId);
-    const correct = opt?.correct ?? false;
-    if (correct) {
-      setShowXpFloat(true);
-    } else {
-      setShake(true);
-      setTimeout(() => setShake(false), 400);
-    }
-    setTimeout(() => onAnswer(correct), correct ? 800 : 1600);
-  };
-
-  return (
-    <div className={`question-body${shake ? " wrong-shake" : ""}`} style={{ position: "relative" }}>
-      {showXpFloat && (
-        <div className="xp-float" style={{ top: 0, right: 8 }}>+{q.xp} XP</div>
-      )}
-      <pre className="prompt-code">{q.prompt}</pre>
-      <div className="options-grid">
-        {q.options!.map((opt) => {
-          let cls = "option-btn";
-          if (revealed) {
-            if (opt.correct) cls += " correct";
-            else if (opt.id === selected) cls += " wrong";
-          }
-          return (
-            <button
-              key={opt.id}
-              className={cls}
-              onClick={() => check(opt.id)}
-              data-testid={`option-${opt.id}`}
-            >
-              <span className="option-letter">{opt.id.toUpperCase()}</span>
-              {opt.text}
-            </button>
-          );
-        })}
-      </div>
-      {revealed && (
-        <div
-          className={`explanation ${
-            q.options!.find((o) => o.id === selected)?.correct
-              ? "exp-correct"
-              : "exp-wrong"
-          }`}
-        >
-          {q.options!.find((o) => o.id === selected)?.correct
-            ? "✦ Cel trafiony!"
-            : `✗ Poprawna odpowiedź: ${q.options!.find((o) => o.correct)?.text}`}
-          <br />
-          💡 {q.explanation}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FillQuestion({
-  q,
-  onAnswer,
-}: {
-  q: Question;
-  onAnswer: (correct: boolean) => void;
-}) {
-  const [value, setValue] = useState("");
-  const [revealed, setRevealed] = useState(false);
-  const [correct, setCorrect] = useState(false);
-  const [showXpFloat, setShowXpFloat] = useState(false);
-  const [shake, setShake] = useState(false);
-  const parts = q.fillTemplate!.split("_____");
-
-  const check = () => {
-    if (revealed) return;
-    const isCorrect = q.correctFill!.some(
-      (f) => f.toLowerCase().trim() === value.toLowerCase().trim()
-    );
-    setCorrect(isCorrect);
-    setRevealed(true);
-    if (isCorrect) {
-      setShowXpFloat(true);
-    } else {
-      setShake(true);
-      setTimeout(() => setShake(false), 400);
-    }
-    setTimeout(() => onAnswer(isCorrect), isCorrect ? 800 : 1600);
-  };
-
-  return (
-    <div className={`question-body${shake ? " wrong-shake" : ""}`} style={{ position: "relative" }}>
-      {showXpFloat && (
-        <div className="xp-float" style={{ top: 0, right: 8 }}>+{q.xp} XP</div>
-      )}
-      <pre className="prompt-code">{q.prompt}</pre>
-      <div className="fill-template">
-        <code className="fill-code">
-          {parts[0]}
-          <input
-            className={`fill-input ${
-              revealed ? (correct ? "fill-correct" : "fill-wrong") : ""
-            }`}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && check()}
-            disabled={revealed}
-            placeholder="???"
-            autoFocus
-            data-testid="input-fill"
-          />
-          {parts[1]}
-        </code>
-      </div>
-      {!revealed && (
-        <button
-          className="btn-check"
-          onClick={check}
-          disabled={!value.trim()}
-          data-testid="button-check"
-        >
-          ✦ Rzuć zaklęcie
-        </button>
-      )}
-      {revealed && (
-        <div className={`explanation ${correct ? "exp-correct" : "exp-wrong"}`}>
-          {correct
-            ? "✦ Zaklęcie zadziałało!"
-            : `✗ Właściwe zaklęcie: ${q.correctFill![0]}`}
-          <br />
-          💡 {q.explanation}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function OrderQuestion({
-  q,
-  onAnswer,
-}: {
-  q: Question;
-  onAnswer: (correct: boolean) => void;
-}) {
-  const [items, setItems] = useState(() =>
-    q
-      .orderLines!.map((line, i) => ({ line, origIdx: i, id: i }))
-      .sort(() => Math.random() - 0.5)
-  );
-  const [revealed, setRevealed] = useState(false);
-  const [correct, setCorrect] = useState(false);
-  const [showXpFloat, setShowXpFloat] = useState(false);
-  const [shake, setShake] = useState(false);
-
-  const moveUp = (idx: number) => {
-    if (idx === 0) return;
-    const newItems = [...items];
-    [newItems[idx - 1], newItems[idx]] = [newItems[idx], newItems[idx - 1]];
-    setItems(newItems);
-  };
-  const moveDown = (idx: number) => {
-    if (idx === items.length - 1) return;
-    const newItems = [...items];
-    [newItems[idx], newItems[idx + 1]] = [newItems[idx + 1], newItems[idx]];
-    setItems(newItems);
-  };
-
-  const check = () => {
-    if (revealed) return;
-    const userOrder = items.map((it) => it.origIdx);
-    const isCorrect =
-      JSON.stringify(userOrder) === JSON.stringify(q.correctOrder);
-    setCorrect(isCorrect);
-    setRevealed(true);
-    if (isCorrect) {
-      setShowXpFloat(true);
-    } else {
-      setShake(true);
-      setTimeout(() => setShake(false), 400);
-    }
-    setTimeout(() => onAnswer(isCorrect), isCorrect ? 800 : 1600);
-  };
-
-  return (
-    <div className={`question-body${shake ? " wrong-shake" : ""}`} style={{ position: "relative" }}>
-      {showXpFloat && (
-        <div className="xp-float" style={{ top: 0, right: 8 }}>+{q.xp} XP</div>
-      )}
-      <pre className="prompt-code">{q.prompt}</pre>
-      <div className="order-list">
-        {items.map((item, idx) => (
-          <div
-            key={item.id}
-            className={`order-item ${
-              revealed ? (correct ? "correct" : "wrong") : ""
-            }`}
-          >
-            <div className="order-arrows">
-              <button
-                onClick={() => moveUp(idx)}
-                disabled={revealed || idx === 0}
-                className="arrow-btn"
-              >
-                ▲
-              </button>
-              <button
-                onClick={() => moveDown(idx)}
-                disabled={revealed || idx === items.length - 1}
-                className="arrow-btn"
-              >
-                ▼
-              </button>
-            </div>
-            <code className="order-code">{item.line}</code>
-          </div>
-        ))}
-      </div>
-      {!revealed && (
-        <button
-          className="btn-check"
-          onClick={check}
-          data-testid="button-check-order"
-        >
-          ✦ Ułóż zaklęcie
-        </button>
-      )}
-      {revealed && (
-        <div className={`explanation ${correct ? "exp-correct" : "exp-wrong"}`}>
-          {correct
-            ? "✦ Idealna kolejność zaklęć!"
-            : "✗ Błędna kolejność — wróg kontratakuje!"}
-          <br />
-          💡 {q.explanation}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CodeQuestion({
-  q,
-  onAnswer,
-}: {
-  q: Question;
-  onAnswer: (correct: boolean) => void;
-}) {
-  const [code, setCode] = useState(q.codeTemplate || "");
-  const [revealed, setRevealed] = useState(false);
-  const [showXpFloat, setShowXpFloat] = useState(false);
-
-  const check = () => {
-    if (revealed) return;
-    const hasExpected = code
-      .toLowerCase()
-      .includes((q.expectedOutput || "print(").toLowerCase());
-    setRevealed(true);
-    if (hasExpected) setShowXpFloat(true);
-    setTimeout(() => onAnswer(hasExpected), hasExpected ? 800 : 1600);
-  };
-
-  return (
-    <div className="question-body" style={{ position: "relative" }}>
-      {showXpFloat && (
-        <div className="xp-float" style={{ top: 0, right: 8 }}>+{q.xp} XP</div>
-      )}
-      <pre className="prompt-code">{q.prompt}</pre>
-      <textarea
-        className="code-editor"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        rows={6}
-        spellCheck={false}
-        disabled={revealed}
-        data-testid="input-code"
-      />
-      <div className="hint-text">
-        📜 Wskazówka: {q.hint || "Użyj print() do wyświetlenia wyniku"}
-      </div>
-      {!revealed && (
-        <button
-          className="btn-check"
-          onClick={check}
-          disabled={!code.trim()}
-          data-testid="button-check-code"
-        >
-          ✦ Rzuć kod
-        </button>
-      )}
-      {revealed && (
-        <div className="explanation exp-correct">
-          ✦ Zaklęcie napisane! <br />
-          💡 {q.explanation}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── HP Hearts ────────────────────────────────────────────────────────
-
-function HpBar({ hp, max }: { hp: number; max: number }) {
-  return (
-    <div className="hp-bar" aria-label={`HP: ${hp} z ${max}`}>
-      {Array.from({ length: max }).map((_, i) => (
-        <span key={i} className={`hp-heart${i >= hp ? " lost" : ""}`}>
-          ❤
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// ── Main Lesson Page ─────────────────────────────────────────────────
-
-const RESULT_MESSAGES = {
-  great: ["Legendarny wyczyn!", "Smok pokonany!", "Arcymistrzowskie zaklęcie!", "Loch zdobyty!"],
-  ok: ["Niezły bój!", "Wróg osamotniony!", "Sala przeszukana!", "Awans odblokowany!"],
-  bad: ["Wycofaj się i spróbuj znów!", "Potwór przetrwał...", "Loch wygrywa tym razem!", "Trenuj dalej, wojowniku!"],
+const labels = {
+  quiz: "⚔ Walka — wybierz odpowiedź",
+  fill: "📜 Runy — uzupełnij kod",
+  order: "🗺 Mapa — ułóż linie",
+  code: "🔮 Kuźnia — napisz kod",
 };
 
-function randomMsg(arr: string[]) {
-  return arr[Math.floor(Math.random() * arr.length)];
+function Theory({ text }: { text: string }) {
+  // The course contains bold text, inline code and fenced Python blocks.
+  return <div className="theory-text">{text.split("```").map((block, i) =>
+    i % 2 ? <pre key={i} className="theory-pre"><code>{block.trim()}</code></pre> :
+    <Fragment key={i}>{block.split(/(\*\*.+?\*\*|`[^`]+`)/g).map((part, j) => {
+      if (part.startsWith("**")) return <strong key={j}>{part.slice(2, -2)}</strong>;
+      if (part.startsWith("`")) return <code key={j}>{part.slice(1, -1)}</code>;
+      return part;
+    })}</Fragment>
+  )}</div>;
+}
+
+function answerText(q: Question, answer: Answer) {
+  if (Array.isArray(answer)) return answer.map(id => q.orderLines![id]).join("\n");
+  if (q.type === "quiz") return q.options?.find(o => o.id === answer)?.text;
+  if (q.type === "fill") return q.fillTemplate?.replace("_____", () => answer);
+  return answer;
 }
 
 export default function Lesson() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const [, navigate] = useLocation();
-  const qc = useQueryClient();
-  const playerId = getPlayerId();
-
+  const { data: player, error, refetch } = usePlayer();
   const found = getLessonById(lessonId ?? "");
+  if (!player) return <PlayerStatus error={error} retry={refetch} />;
+  if (!found) return <main className="error-screen">
+    <p>Nie znaleziono sali.</p>
+    <button className="btn-primary" onClick={() => navigate("/")}>Wróć do mapy</button>
+  </main>;
+
+  const { chapter, lesson } = found;
+  const previous = chapter.lessons[chapter.lessons.indexOf(lesson) - 1];
+  if (previous && !JSON.parse(player.completedLessons).includes(previous.id)) {
+    return <main className="error-screen">
+      <p>Najpierw ukończ salę „{previous.title}”.</p>
+      <button className="btn-primary" onClick={() => navigate(`/chapter/${chapter.id}`)}>Wróć do rozdziału</button>
+    </main>;
+  }
+  return <LessonSession key={`${player.id}/${lesson.id}`} playerId={player.id} chapter={chapter} lesson={lesson} />;
+}
+
+function LessonSession({ playerId, chapter, lesson }: {
+  playerId: number;
+  chapter: Chapter;
+  lesson: LessonData;
+}) {
+  const [, navigate] = useLocation();
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState<Draft | null>(() => loadDraft(playerId, lesson.id));
+  const { questions } = lesson;
+  const total = questions.reduce((n, q) => n + q.xp, 0);
+  const maxXp = total + perfectBonus(total);
+  const answers = draft?.answers ?? [];
+  const mistakes = answers.flatMap((answer, i) => isCorrect(questions[i], answer) ? [] : [i]);
+  const hp = MAX_HP - mistakes.length;
+  const finished = hp <= 0 || answers.length === questions.length;
+  const current = questions[answers.length];
+  const next = chapter.lessons[chapter.lessons.indexOf(lesson) + 1];
+  const chapterPath = `/chapter/${chapter.id}`;
+  const requirements = `Wymagane trafienia: ${requiredHits(questions.length)} z ${questions.length}` +
+    (questions.some(q => q.type === "code") ? ", w tym poprawny kod." : ".");
 
   useEffect(() => {
-    if (found) {
-      setLastLesson(found.lesson.id, found.chapter.id);
-    }
-  }, [lessonId]);
+    setLastLesson(lesson.id, chapter.id);
+    window.scrollTo(0, 0);
+  }, [lesson.id, chapter.id]);
 
-  type Phase = "theory" | "questions" | "complete" | "fail";
-
-  const [phase, setPhase] = useState<Phase>("theory");
-  const [questionIdx, setQuestionIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [answers, setAnswers] = useState<boolean[]>([]);
-  const [resultMsg, setResultMsg] = useState("");
-  const [hp, setHp] = useState(MAX_HP);
-  const [fromRetry, setFromRetry] = useState(false);
-  const [localStreak, setLocalStreak] = useState(getStreak);
-  const [streakAtRisk] = useState(isStreakAtRisk);
-
-  // animated XP counter on complete screen
-  const [displayXp, setDisplayXp] = useState(0);
-  const xpAnimRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const saveProgress = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/progress", data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/players"] });
-      qc.invalidateQueries({ queryKey: ["/api/progress"] });
+  const save = useMutation({
+    mutationFn: (attempt: Draft) => api.saveProgress(attempt),
+    onSuccess: (receipt, attempt) => {
+      finishDraft(attempt);
+      // A confirmed pass also unlocks the next lesson if the profile refresh fails.
+      qc.setQueryData<Player>(["/api/players", playerId], previous => {
+        if (!previous) return previous;
+        const ids = new Set<string>(JSON.parse(previous.completedLessons));
+        if (receipt.completed) ids.add(lesson.id);
+        const { totalXp, level, dailyCount, streak } = receipt;
+        return { ...previous, totalXp, level, dailyCount, streak, completedLessons: JSON.stringify([...ids]) };
+      });
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: ["/api/players"] }),
+        qc.invalidateQueries({ queryKey: ["/api/progress", playerId] }),
+      ]);
     },
   });
+  const result = save.data;
 
-  if (!found) {
-    return (
-      <div className="error-screen">
-        <p style={{ fontFamily: "var(--font-display)", color: "var(--color-text-muted)" }}>
-          Sala lochu nie znaleziona.
-        </p>
-        <button onClick={() => navigate("/")} className="btn-primary">
-          ⚔ Wróć do mapy
-        </button>
-      </div>
-    );
+  function update(nextDraft: Draft) {
+    saveDraft(nextDraft);
+    setDraft(nextDraft);
   }
-
-  const { lesson, chapter } = found;
-  const questions = lesson.questions;
-  const totalXp = questions.reduce((s, q) => s + q.xp, 0);
-  const earnedXp = questions.reduce((s, q, i) => s + (answers[i] ? q.xp : 0), 0);
-
-  // perfect bonus: +25% if all correct
-  const perfectBonus =
-    answers.length === questions.length && answers.every(Boolean)
-      ? Math.round(earnedXp * 0.25)
-      : 0;
-
-  const handleAnswer = (correct: boolean) => {
-    const newAnswers = [...answers, correct];
-    setAnswers(newAnswers);
-
-    // HP deduction on wrong answer
-    const newHp = correct ? hp : hp - 1;
-    if (!correct) setHp(newHp);
-
-    // Fail when HP reaches 0
-    if (!correct && newHp <= 0) {
-      setTimeout(() => setPhase("fail"), 600);
-      return;
+  function start() {
+    save.reset();
+    setLastLesson(lesson.id, chapter.id);
+    update(newDraft(playerId, lesson.id));
+  }
+  function answer(value: Answer) {
+    if (!draft || finished) return;
+    const updated = { ...draft, code: undefined, answers: [...answers, value] };
+    update(updated);
+    if (updated.answers.length === questions.length || (hp === 1 && !isCorrect(current, value))) {
+      save.mutate(updated);
     }
-
-    if (questionIdx < questions.length - 1) {
-      setTimeout(() => setQuestionIdx((i) => i + 1), 450);
-    } else {
-      const finalScore = Math.round(
-        (newAnswers.filter(Boolean).length / questions.length) * 100
-      );
-
-      // "Almost!" message for 1 mistake at ≥66%
-      let msg: string;
-      const wrongCount = newAnswers.filter((a) => !a).length;
-      if (finalScore >= 66 && finalScore < 80 && wrongCount === 1) {
-        msg = "Prawie! 1 błąd cię pokonał";
-      } else {
-        msg =
-          finalScore >= 80
-            ? randomMsg(RESULT_MESSAGES.great)
-            : finalScore >= 50
-            ? randomMsg(RESULT_MESSAGES.ok)
-            : randomMsg(RESULT_MESSAGES.bad);
-      }
-
-      setTimeout(() => {
-        setScore(finalScore);
-        setResultMsg(msg);
-        setPhase("complete");
-        clearLastLesson();
-        // Record streak + daily goal
-        const newStreak = recordLessonCompleted();
-        setLocalStreak(newStreak);
-        incrementDailyCount();
-        if (playerId) {
-          saveProgress.mutate({
-            playerId,
-            lessonId: lesson.id,
-            chapterId: chapter.id,
-            score: finalScore,
-            maxScore: 100,
-            attempts: 1,
-            completed: true,
-            completedAt: new Date().toISOString(),
-          });
-        }
-      }, 600);
-    }
-  };
-
-  // Animate XP count-up when entering complete screen
-  useEffect(() => {
-    if (phase !== "complete") return;
-    const target = earnedXp + perfectBonus;
-    if (target === 0) return;
-    let cur = 0;
-    const step = target / 20;
-    xpAnimRef.current = setInterval(() => {
-      cur = Math.min(cur + step, target);
-      setDisplayXp(Math.round(cur));
-      if (cur >= target) clearInterval(xpAnimRef.current!);
-    }, 20);
-    return () => {
-      if (xpAnimRef.current) clearInterval(xpAnimRef.current);
-    };
-  }, [phase]);
-
-  // Reset all state for retry (from either complete or fail screen)
-  const doRetry = () => {
-    setPhase("questions");
-    setQuestionIdx(0);
-    setAnswers([]);
-    setScore(0);
-    setHp(MAX_HP);
-    setDisplayXp(0);
-    setFromRetry(true);
-  };
-
-  // Navigate directly to next lesson in chapter
-  const goNext = () => {
-    const currentIdx = chapter.lessons.findIndex((l) => l.id === lesson.id);
-    const nextLesson = chapter.lessons[currentIdx + 1];
-    if (nextLesson) {
-      navigate(`/lesson/${nextLesson.id}`);
-    } else {
-      navigate(`/chapter/${chapter.id}`);
-    }
-  };
-
-  const isLastInChapter =
-    chapter.lessons[chapter.lessons.length - 1]?.id === lesson.id;
-
-  const q = questions[questionIdx];
-
-  const TYPE_LABEL: Record<string, string> = {
-    quiz: "⚔ Walka — wybierz cel",
-    fill: "📜 Runy — uzupełnij zaklęcie",
-    order: "🗺 Mapa — ułóż ścieżkę",
-    code: "🔮 Kuźnia — wykuj kod",
-  };
+  }
 
   return (
     <div className="app-shell lesson-shell">
       <header className="topbar">
-        <button
-          className="back-btn"
-          onClick={() => navigate(`/chapter/${chapter.id}`)}
-          data-testid="button-back"
-        >
-          ← Odwrót
-        </button>
-        <span className="topbar-title">
-          {lesson.icon} {lesson.title}
-        </span>
-        <div className="xp-badge">{totalXp} XP</div>
+        <button className="back-btn" onClick={() => navigate(chapterPath)} data-testid="button-back">← Odwrót</button>
+        <span className="topbar-title">{lesson.icon} {lesson.title}</span>
+        <div className="xp-badge">do {maxXp} XP</div>
       </header>
-
       <main className="lesson-main">
-        {/* ── THEORY ── */}
-        {phase === "theory" && (
-          <div className="theory-card">
-            <div
-              className="theory-header"
-              style={{
-                background: `linear-gradient(135deg, ${chapter.color}18, transparent)`,
-              }}
-            >
+        {!draft ? (
+          <section className="theory-card">
+            <div className="theory-header" style={{ background: `linear-gradient(135deg, ${chapter.color}18, transparent)` }}>
               <span className="theory-icon">{lesson.icon}</span>
               <div>
                 <div className="theory-chapter">{chapter.title}</div>
@@ -552,250 +139,91 @@ export default function Lesson() {
               </div>
             </div>
             <div className="theory-body">
-              <div
-                className="theory-text"
-                dangerouslySetInnerHTML={{
-                  __html: lesson.theory
-                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                    .replace(
-                      /`([^`]+)`/g,
-                      '<code style="font-family:var(--font-mono);font-size:0.9em;color:var(--color-poison-light);background:rgba(22,163,74,0.08);padding:1px 5px;border-radius:2px;">$1</code>'
-                    )
-                    .replace(/\n/g, "<br/>"),
-                }}
-              />
+              <Theory text={lesson.theory} />
               {lesson.codeExample && (
                 <div className="theory-code-block">
                   <div className="code-label">📜 Zwój z przykładem</div>
-                  <pre className="theory-pre">
-                    <code>{lesson.codeExample}</code>
-                  </pre>
+                  <pre className="theory-pre"><code>{lesson.codeExample}</code></pre>
                 </div>
               )}
             </div>
             <div className="theory-footer">
-              <p className="theory-questions-info">
-                ⚔ {questions.length} potyczek · ok. {Math.ceil(questions.length * 0.5)} min · {totalXp} XP
-              </p>
-              {fromRetry && (
-                <button
-                  className="btn-secondary"
-                  style={{ marginBottom: 8 }}
-                  onClick={() => {
-                    setPhase("questions");
-                    setQuestionIdx(0);
-                    setAnswers([]);
-                    setHp(MAX_HP);
-                  }}
-                  data-testid="button-skip-theory"
-                >
-                  Pomiń teorię →
-                </button>
-              )}
-              <button
-                className="btn-primary"
-                onClick={() => setPhase("questions")}
-                data-testid="button-start-questions"
-              >
-                Do walki! ⚔
-              </button>
+              <p className="theory-questions-info">{requirements}</p>
+              <button className="btn-primary" onClick={start} data-testid="button-start-questions">Do walki! ⚔</button>
             </div>
-          </div>
-        )}
-
-        {/* ── QUESTIONS ── */}
-        {phase === "questions" && (
-          <div className="question-card">
+          </section>
+        ) : !finished ? (
+          <section className="question-card">
             <div className="question-header">
               <div className="q-progress-bar">
-                <div
-                  className={`q-progress-fill${
-                    questionIdx === questions.length - 1 ? " progress-pulse" : ""
-                  }`}
-                  style={{
-                    width: `${((questionIdx + 1) / questions.length) * 100}%`,
-                    background: chapter.color,
-                  }}
-                />
+                <div className="q-progress-fill" style={{
+                  width: `${100 * (answers.length + 1) / questions.length}%`, background: chapter.color,
+                }} />
               </div>
               <div className="q-counter">
-                <HpBar hp={hp} max={MAX_HP} />
-                <span className="q-xp">
-                  {earnedXp}/{totalXp} XP
-                </span>
+                <div className="hp-bar" aria-label={`HP: ${hp} z ${MAX_HP}`}>
+                  {Array.from({ length: MAX_HP }, (_, i) =>
+                    <span key={i} className={`hp-heart${i >= hp ? " lost" : ""}`}>❤</span>)}
+                </div>
+                <span>Pytanie {answers.length + 1}/{questions.length}</span>
+                <span className="q-xp">{current.xp} XP</span>
               </div>
             </div>
-
-            <div
-              className="question-type-badge"
-              style={{ color: chapter.color, borderColor: `${chapter.color}55` }}
-            >
-              {TYPE_LABEL[q.type] ?? q.type}
-            </div>
-
-            {q.type === "quiz" && (
-              <QuizQuestion key={q.id} q={q} onAnswer={handleAnswer} />
-            )}
-            {q.type === "fill" && (
-              <FillQuestion key={q.id} q={q} onAnswer={handleAnswer} />
-            )}
-            {q.type === "order" && (
-              <OrderQuestion key={q.id} q={q} onAnswer={handleAnswer} />
-            )}
-            {q.type === "code" && (
-              <CodeQuestion key={q.id} q={q} onAnswer={handleAnswer} />
-            )}
-          </div>
-        )}
-
-        {/* ── FAIL ── */}
-        {phase === "fail" && (
-          <div className="fail-card">
-            <div className="fail-icon">💀</div>
-            <h2 className="fail-title">Poległeś w boju</h2>
-            <p className="fail-subtitle">
-              {randomMsg(RESULT_MESSAGES.bad)}
-            </p>
-
-            {/* Streak warning */}
-            {streakAtRisk && localStreak > 0 ? (
-              <div className="streak-warning" data-testid="streak-warning">
-                🔥 Twoja passa {localStreak} {localStreak === 1 ? "dnia" : "dni"} jest zagrożona!
-              </div>
-            ) : (
-              <div className="streak-warning" data-testid="streak-warning">
-                Sprawdź błędy i spróbuj ponownie
-              </div>
-            )}
-
-            {/* Wrong questions list */}
-            {answers.some((a) => !a) && (
-              <div className="fail-wrong-list">
-                <div className="fail-wrong-title">Błędne odpowiedzi:</div>
-                {answers.map((a, i) =>
-                  !a ? (
-                    <div key={i} className="fail-wrong-item">
-                      ✗ Pytanie {i + 1}: {questions[i]?.prompt?.slice(0, 60)}
-                      {(questions[i]?.prompt?.length ?? 0) > 60 ? "…" : ""}
-                    </div>
-                  ) : null
-                )}
-              </div>
-            )}
-
-            <div className="fail-xp-hint">
-              Ukończ lekcję poprawnie → +{totalXp} XP
-            </div>
-
-            <div className="complete-actions">
-              <button
-                className="btn-secondary"
-                onClick={() => navigate(`/chapter/${chapter.id}`)}
-                data-testid="button-back-to-chapter"
-              >
-                ← Wróć do mapy
-              </button>
-              <button
-                className="btn-primary"
-                onClick={doRetry}
-                data-testid="button-retry"
-              >
-                ⚔ Spróbuj ponownie
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── COMPLETE ── */}
-        {phase === "complete" && (
-          <div className="complete-card">
-            {isLastInChapter && score >= 50 && (
-              <div
-                className="chapter-complete-banner"
-                style={{ color: chapter.color, borderColor: chapter.color }}
-              >
-                🏆 Rozdział ukończony!
-              </div>
-            )}
-            <div className="complete-stars">
-              {hp === MAX_HP ? "⭐⭐⭐" : hp === 2 ? "⭐⭐" : "⭐"}
-            </div>
-            <h2 className="complete-title">{resultMsg}</h2>
-            <div
-              className="complete-score-circle"
-              style={{ borderColor: chapter.color }}
-            >
-              <span className="complete-pct" style={{ color: chapter.color }}>
-                {score}%
-              </span>
-              <span className="complete-pct-label">sukces</span>
+            <div className="question-type-badge" style={{ color: chapter.color }}>{labels[current.type]}</div>
+            <QuestionCard q={current} onAnswer={answer} initialCode={draft.code}
+              onCodeChange={code => update({ ...draft, code })} />
+          </section>
+        ) : !result ? (
+          <section className="save-status" role="status">
+            {save.isPending ? <h2>Zapisuję wynik…</h2> : <>
+              <h2>{save.isError ? "Nie udało się potwierdzić zapisu" : "Próba czeka na zapis"}</h2>
+              <p>Wyślij ponownie te same odpowiedzi. Punkty zostaną naliczone tylko raz.</p>
+              <button className="btn-primary" data-testid="button-retry-save"
+                onClick={() => save.mutate(draft)}>Ponów zapis</button>
+            </>}
+          </section>
+        ) : (
+          <section className={result.completed ? "complete-card" : "fail-card"}>
+            {result.completed ? <>
+              {!next && <div className="chapter-complete-banner">🏆 Rozdział ukończony!</div>}
+              <div className="complete-stars">{"⭐".repeat(hp)}</div>
+              <h2 className="complete-title">{result.score === 100 ? "Bez błędu!" : "Sala zdobyta!"}</h2>
+            </> : <>
+              <h2 className="fail-title">Jeszcze jedna próba</h2>
+              <p className="fail-subtitle">{requirements}</p>
+            </>}
+            <div className="complete-score-circle" style={{ borderColor: chapter.color }}>
+              <span className="complete-pct">{result.score}%</span>
+              <span className="complete-pct-label">{answers.length - mistakes.length}/{questions.length} trafień</span>
             </div>
             <div className="complete-stats">
-              <div className="stat-row">
-                <span>Zdobyte XP</span>
-                <strong
-                  style={{
-                    color: "var(--color-arcane-light)",
-                    fontFamily: "var(--font-display)",
-                  }}
-                >
-                  +{displayXp} XP
-                </strong>
-              </div>
-              {perfectBonus > 0 && (
-                <div className="stat-row">
-                  <span>Bonus perfekcji</span>
-                  <strong
-                    style={{
-                      color: "var(--color-primary)",
-                      fontFamily: "var(--font-display)",
-                    }}
-                  >
-                    +{perfectBonus} XP ✦
-                  </strong>
-                </div>
-              )}
-              <div className="stat-row">
-                <span>Trafienia</span>
-                <strong style={{ fontFamily: "var(--font-display)" }}>
-                  {answers.filter(Boolean).length}/{questions.length}
-                </strong>
-              </div>
-              <div className="stat-row">
-                <span>Sala</span>
-                <strong
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    color: chapter.color,
-                  }}
-                >
-                  {chapter.title}
-                </strong>
-              </div>
-              <div className="stat-row">
-                <span>Passa</span>
-                <strong style={{ color: "#fb923c", fontFamily: "var(--font-display)" }}>
-                  🔥 {localStreak} {localStreak === 1 ? "dzień" : localStreak < 5 ? "dni" : "dni"}
-                </strong>
-              </div>
+              <div className="stat-row"><span>Przyznane XP</span><strong>+{result.awardedXp} XP</strong></div>
+              <div className="stat-row"><span>Poziom {result.level}</span><strong>{result.totalXp} XP łącznie</strong></div>
+              <div className="stat-row"><span>Passa</span><strong>{result.streak} {result.streak === 1 ? "dzień" : "dni"}</strong></div>
             </div>
+            {result.completed && <p className="score-rule">Zdobywasz XP za poprawę rekordu. Za bezbłędną próbę przysługuje premia 25% wliczona w wynik.</p>}
+            {mistakes.length > 0 && <div className="fail-wrong-list">
+              <div className="fail-wrong-title">Do powtórki</div>
+              {mistakes.map(i => <details className="fail-wrong-item" key={questions[i].id}>
+                <summary>Pytanie {i + 1}</summary>
+                <pre>{questions[i].prompt}</pre>
+                <p>Twoja odpowiedź</p><pre>{answerText(questions[i], answers[i])}</pre>
+                <p>{questions[i].explanation}</p>
+              </details>)}
+            </div>}
             <div className="complete-actions">
-              <button
-                className="btn-secondary"
-                onClick={doRetry}
-                data-testid="button-retry"
-              >
-                🔄 Ponów walkę
-              </button>
-              <button
-                className="btn-primary"
-                onClick={goNext}
-                data-testid="button-next"
-              >
-                Dalej ⚔
-              </button>
+              <button className="btn-secondary" onClick={start} data-testid="button-retry">Ponów walkę</button>
+              {result.completed ? (
+                <button className="btn-primary" data-testid="button-next"
+                  onClick={() => navigate(next ? `/lesson/${next.id}` : chapterPath)}>Dalej ⚔</button>
+              ) : (
+                <button className="btn-primary" data-testid="button-review" onClick={() => {
+                  setLastLesson(lesson.id, chapter.id);
+                  setDraft(null);
+                }}>Wróć do teorii</button>
+              )}
             </div>
-          </div>
+          </section>
         )}
       </main>
     </div>

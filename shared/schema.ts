@@ -1,8 +1,7 @@
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
-import { createInsertSchema } from "drizzle-zod";
+import { index, sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
+import type { Receipt } from "./game";
 
-// Players table
 export const players = sqliteTable("players", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
@@ -11,15 +10,18 @@ export const players = sqliteTable("players", {
   level: integer("level").notNull().default(1),
   streak: integer("streak").notNull().default(0),
   lastActiveDate: text("last_active_date"),
-  completedLessons: text("completed_lessons").notNull().default("[]"), // JSON array of lesson IDs
-  createdAt: text("created_at").notNull().default(new Date().toISOString()),
+  completedLessons: text("completed_lessons").notNull().default("[]"),
+  createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
 
-export const insertPlayerSchema = createInsertSchema(players).omit({ id: true, createdAt: true });
+// Profile creation cannot set rewards, lesson history or IDs.
+export const insertPlayerSchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  avatar: z.string().trim().min(1).max(32).optional(),
+}).strict();
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
-export type Player = typeof players.$inferSelect;
+export type Player = typeof players.$inferSelect & { dailyCount?: number };
 
-// Lesson progress
 export const lessonProgress = sqliteTable("lesson_progress", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   playerId: integer("player_id").notNull(),
@@ -31,7 +33,29 @@ export const lessonProgress = sqliteTable("lesson_progress", {
   completed: integer("completed", { mode: "boolean" }).notNull().default(false),
   completedAt: text("completed_at"),
 });
-
-export const insertLessonProgressSchema = createInsertSchema(lessonProgress).omit({ id: true });
-export type InsertLessonProgress = z.infer<typeof insertLessonProgressSchema>;
 export type LessonProgress = typeof lessonProgress.$inferSelect;
+
+export const submitAttemptSchema = z.object({
+  attemptId: z.string().uuid(),
+  playerId: z.number().int().positive().safe(),
+  lessonId: z.string().min(1).max(128),
+  answers: z.array(z.union([
+    z.string().max(2048),
+    z.array(z.number().int().nonnegative()).max(100),
+  ])).min(1).max(100),
+}).strict();
+
+// A separate table lets existing installations keep their lesson summaries.
+export const lessonAttempts = sqliteTable("lesson_attempts", {
+  attemptId: text("attempt_id").primaryKey(),
+  playerId: integer("player_id").notNull().references(() => players.id),
+  lessonId: text("lesson_id").notNull(),
+  day: text("day").notNull(),
+  completed: integer("completed", { mode: "boolean" }).notNull(),
+  bestXp: integer("best_xp").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  receipt: text("receipt", { mode: "json" }).notNull().$type<Receipt>(),
+}, table => [
+  index("attempts_daily").on(table.playerId, table.day, table.completed),
+  index("attempts_best").on(table.playerId, table.lessonId, table.bestXp),
+]);

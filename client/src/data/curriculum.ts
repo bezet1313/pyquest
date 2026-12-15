@@ -19,7 +19,7 @@ export interface Question {
   expectedOutput?: string;
   testCode?: string;
   // fill (fill in the blank)
-  fillTemplate?: string; // text with ___ for blanks
+  fillTemplate?: string; // one _____ placeholder
   correctFill?: string[];
   // order (arrange lines)
   orderLines?: string[];
@@ -63,11 +63,11 @@ export const curriculum: Chapter[] = [
         title: "Witaj, świecie!",
         description: "Twój pierwszy program w Pythonie",
         icon: "👋",
-        theory: `Python to jeden z najpopularniejszych języków programowania na świecie. Jest prosty, czytelny i potężny.
+        theory: `Funkcja **print()** wypisuje wartość na ekranie. Każde wywołanie domyślnie kończy się przejściem do nowego wiersza.
 
-Funkcja **print()** wyświetla tekst na ekranie. To będzie Twoje pierwsze narzędzie!
+Wpisz tekst między dwoma takimi samymi znakami, np. **"tekst"** lub **'tekst'**. Znaki te wyznaczają początek i koniec napisu. Zobaczysz tylko jego treść.
 
-Tekst w Pythonie zawsze ujmujemy w cudzysłów: **"tekst"** lub **'tekst'**.`,
+Jeśli w nawiasie wpiszesz działanie, Python najpierw je obliczy. Spróbuj przewidzieć ostatni wiersz wyniku.`,
         codeExample: `print("Witaj, świecie!")
 print("Python jest super!")
 print(2 + 2)`,
@@ -76,7 +76,7 @@ print(2 + 2)`,
             id: "hw-q1",
             type: "quiz",
             prompt: "Co wyświetli poniższy kod?\n\nprint('Python')",
-            explanation: "Funkcja print() wyświetla dokładnie to, co jest w nawiasach.",
+            explanation: "print() wypisuje treść napisu bez apostrofów i zachowuje wielkość liter.",
             options: [
               { id: "a", text: "python", correct: false },
               { id: "b", text: "Python", correct: true },
@@ -97,10 +97,11 @@ print(2 + 2)`,
           {
             id: "hw-q3",
             type: "code",
-            prompt: "Napisz kod, który wyświetli swoje imię.",
-            codeTemplate: "# Wpisz swoje imię tutaj\n",
-            expectedOutput: "print(",
-            explanation: "Używaj print('TwojeImię') — imię w cudzysłowie.",
+            prompt: "Wypisz imię Ala bez kropki i dodatkowych spacji. W jednym wierszu wywołaj print() z jednym napisem w apostrofach lub cudzysłowie.",
+            codeTemplate: "",
+            expectedOutput: "Ala",
+            hint: "Na przykład print('Ola') wypisuje Ola. Sprawdź pierwszą literę imienia.",
+            explanation: "Python odróżnia małe i wielkie litery. Imię musi być napisem, a nazwa funkcji to print.",
             xp: 20,
           },
         ],
@@ -110,12 +111,14 @@ print(2 + 2)`,
         title: "Zmienne",
         description: "Przechowywanie i używanie danych",
         icon: "📦",
-        theory: `Zmienna to jak pudełko z etykietą — możesz przechowywać w niej wartości.
+        theory: `Zmienna to nazwa, przez którą możesz odwołać się do wartości.
 
-W Pythonie tworzysz zmienną przypisując do niej wartość:
+Zmienną tworzysz, przypisując jej wartość.
 **nazwa = wartość**
 
-Nazwy zmiennych piszemy małymi literami, słowa rozdzielamy podkreślnikiem (np. **moja_zmienna**).`,
+Zwykle stosujemy małe litery i oddzielamy słowa podkreślnikiem, np. **moja_zmienna**.
+
+W napisie poprzedzonym literą **f** możesz wstawić wartość zmiennej w nawiasach klamrowych, np. **f"Witaj, {imie}!"**.`,
         codeExample: `imie = "Anna"
 wiek = 25
 wzrost = 1.68
@@ -128,7 +131,7 @@ print(f"Wzrost: {wzrost} m")`,
             id: "var-q1",
             type: "quiz",
             prompt: "Jak przypisać wartość 42 do zmiennej 'liczba'?",
-            explanation: "W Pythonie przypisujemy wartość używając znaku =.",
+            explanation: "Zapis liczba = 42 przypisuje zmiennej liczba wartość 42. Podwójny znak == służy do porównywania.",
             options: [
               { id: "a", text: "liczba == 42", correct: false },
               { id: "b", text: "42 = liczba", correct: false },
@@ -140,8 +143,8 @@ print(f"Wzrost: {wzrost} m")`,
           {
             id: "var-q2",
             type: "fill",
-            prompt: "Uzupełnij: przypisz tekst 'Python' do zmiennej 'jezyk'",
-            fillTemplate: "jezyk ___ 'Python'",
+            prompt: "Przypisz tekst 'Python' do zmiennej 'jezyk'.",
+            fillTemplate: "jezyk _____ 'Python'",
             correctFill: ["="],
             explanation: "Operator = służy do przypisania wartości do zmiennej.",
             xp: 15,
@@ -166,7 +169,7 @@ print(f"Wzrost: {wzrost} m")`,
         title: "Typy danych",
         description: "int, float, str, bool",
         icon: "🔢",
-        theory: `Python ma cztery podstawowe typy danych:
+        theory: `Poznaj cztery często używane typy danych w Pythonie.
 
 - **int** — liczby całkowite: 1, 42, -7
 - **float** — liczby zmiennoprzecinkowe: 3.14, 2.0
@@ -198,7 +201,7 @@ print(type(wzrost))   # <class 'float'>`,
           {
             id: "dt-q2",
             type: "quiz",
-            prompt: "Który z poniższych jest typu str?",
+            prompt: "Która wartość jest typu str?",
             explanation: "Tekst ujęty w cudzysłów to typ string (str).",
             options: [
               { id: "a", text: "42", correct: false },
@@ -212,7 +215,7 @@ print(type(wzrost))   # <class 'float'>`,
             id: "dt-q3",
             type: "fill",
             prompt: "Jaka funkcja sprawdza typ zmiennej?",
-            fillTemplate: "print(_____(x))",
+            fillTemplate: "x = 42\nprint(_____(x))",
             correctFill: ["type"],
             explanation: "Funkcja type() zwraca typ danej wartości lub zmiennej.",
             xp: 15,
@@ -237,17 +240,18 @@ print(type(wzrost))   # <class 'float'>`,
         icon: "🤔",
         theory: `Instrukcja **if** pozwala wykonywać kod warunkowo — tylko gdy warunek jest spełniony.
 
-Składnia:
+Znak == oznacza porównanie wartości. Python wybiera pierwszą pasującą gałąź. **elif** sprawdza następny warunek, a **else** obsługuje pozostałe przypadki.
 \`\`\`
-if warunek:
-    # kod gdy True
-elif inny_warunek:
-    # kod gdy drugi warunek True
+hp = 5
+if hp == 0:
+    print("Odpocznij")
+elif hp < 10:
+    print("Użyj mikstury")
 else:
-    # kod gdy żaden nie pasuje
+    print("Ruszaj dalej")
 \`\`\`
 
-**Ważne:** W Pythonie wcięcia (spacje/tab) są obowiązkowe!`,
+**Wcięcia** pokazują, które instrukcje należą do danej gałęzi. Stosuj cztery spacje na każdy poziom wcięcia.`,
         codeExample: `wiek = 18
 
 if wiek >= 18:
@@ -273,22 +277,22 @@ else:
           {
             id: "if-q2",
             type: "order",
-            prompt: "Ułóż linie kodu w prawidłowej kolejności:",
+            prompt: "Ułóż program, który dla temperatury poniżej 10 wypisze „Za zimno!”, a w pozostałych przypadkach „W sam raz!”.",
             orderLines: [
               "    print('Za zimno!')",
               "if temperatura < 10:",
-              "temp = 5",
+              "temperatura = 5",
               "    print('W sam raz!')",
               "else:",
             ],
             correctOrder: [2, 1, 0, 4, 3],
-            explanation: "Najpierw zmienna, potem if z wcięciem, else i jego treść.",
+            explanation: "Najpierw przypisz temperaturę. Linie if i else zaczynają się w tej samej kolumnie. Instrukcje print w obu gałęziach wymagają wcięcia.",
             xp: 20,
           },
           {
             id: "if-q3",
             type: "quiz",
-            prompt: "Który operator sprawdza czy wartości są równe?",
+            prompt: "Który operator sprawdza, czy wartości są równe?",
             explanation: "== to operator porównania. = to przypisanie.",
             options: [
               { id: "a", text: "=", correct: false },
@@ -307,13 +311,13 @@ else:
         icon: "🔁",
         theory: `Pętle pozwalają wielokrotnie wykonywać ten sam kod.
 
-**Pętla for** — dla określonej liczby iteracji:
+**Pętla for** przechodzi po kolejnych elementach. Zakres range(5) obejmuje liczby od 0 do 4.
 \`\`\`
 for i in range(5):
     print(i)  # wyświetli 0,1,2,3,4
 \`\`\`
 
-**Pętla while** — dopóki warunek jest True:
+**Pętla while** sprawdza warunek przed każdym powtórzeniem. Instrukcja x += 1 zwiększa x o jeden.
 \`\`\`
 x = 0
 while x < 3:
@@ -345,17 +349,17 @@ for owoc in owoce:
           {
             id: "loop-q2",
             type: "fill",
-            prompt: "Uzupełnij pętle by liczyła od 0 do 4:",
+            prompt: "Uzupełnij pętlę, aby wypisała liczby od 0 do 4.",
             fillTemplate: "for i in _____(5):\n    print(i)",
             correctFill: ["range"],
-            explanation: "range(5) zwraca liczby 0, 1, 2, 3, 4.",
+            explanation: "range(5) tworzy zakres od 0 do 4. Górna granica 5 jest wyłączona.",
             xp: 15,
           },
           {
             id: "loop-q3",
             type: "quiz",
             prompt: "Co wyświetli?\n\ni = 0\nwhile i < 3:\n    print(i)\n    i += 1",
-            explanation: "Pętla while działa dopóki warunek jest True. i rośnie z 0 do 2.",
+            explanation: "Pętla wypisuje 0, 1 i 2. Gdy i wzrośnie do 3, warunek i < 3 będzie fałszywy.",
             options: [
               { id: "a", text: "0\n1\n2\n3", correct: false },
               { id: "b", text: "1\n2\n3", correct: false },
@@ -386,8 +390,8 @@ for owoc in owoce:
 
 Składnia:
 \`\`\`
-def nazwa_funkcji(parametr1, parametr2):
-    # kod funkcji
+def iloczyn(a, b):
+    wynik = a * b
     return wynik
 \`\`\`
 
@@ -444,10 +448,10 @@ print(dodaj(3, 5))         # 8`,
         title: "Zasięg zmiennych",
         description: "Zmienne lokalne i globalne",
         icon: "🌐",
-        theory: `Zasięg (scope) określa gdzie zmienna jest dostępna.
+        theory: `Zasięg (scope) określa, gdzie zmienna jest dostępna.
 
-**Zmienna lokalna** — istnieje tylko wewnątrz funkcji.
-**Zmienna globalna** — dostępna w całym programie.
+**Zmienna lokalna** należy do funkcji. Poza funkcją nie odczytasz jej przez tę samą nazwę.
+**Zmienna globalna** jest zdefiniowana na poziomie modułu. Funkcja może ją odczytać, o ile nazwa nie jest przesłonięta.
 
 \`\`\`
 x = 10  # globalna
@@ -473,8 +477,8 @@ print(liczba)  # OK`,
           {
             id: "sc-q1",
             type: "quiz",
-            prompt: "Zmienna zdefiniowana wewnątrz funkcji to zmienna:",
-            explanation: "Zmienne wewnątrz funkcji mają zasięg lokalny — nie są widoczne poza funkcją.",
+            prompt: "Jak nazywamy zmienną y przypisaną wewnątrz tej funkcji?\n\ndef fun():\n    y = 5",
+            explanation: "Przypisanie y = 5 w tej funkcji tworzy zmienną lokalną.",
             options: [
               { id: "a", text: "Globalna", correct: false },
               { id: "b", text: "Lokalna", correct: true },
@@ -503,7 +507,7 @@ print(liczba)  # OK`,
   {
     id: "data-structures",
     title: "Struktury danych",
-    description: "Listy, słowniki, krotki i zbiory",
+    description: "Listy i słowniki",
     color: "#ec4899",
     accent: "#db2777",
     level: "intermediate",
@@ -514,7 +518,7 @@ print(liczba)  # OK`,
         title: "Listy",
         description: "Kolekcje elementów w jednej zmiennej",
         icon: "📋",
-        theory: `Lista to uporządkowana kolekcja elementów. Tworzona nawiasami kwadratowymi.
+        theory: `Lista to uporządkowana kolekcja elementów. Możesz ją utworzyć za pomocą nawiasów kwadratowych.
 
 \`\`\`
 owoce = ["jabłko", "gruszka", "banan"]
@@ -524,10 +528,11 @@ owoce = ["jabłko", "gruszka", "banan"]
 - owoce[0] → "jabłko"
 - owoce[-1] → "banan" (ostatni)
 
-**Metody list:**
-- .append(x) — dodaj element
-- .remove(x) — usuń element
-- len(lista) — długość`,
+**Metody listy** wywołujesz po kropce.
+- owoce.append("kiwi") dodaje element na końcu listy.
+- owoce.remove("banan") usuwa pierwsze wystąpienie elementu.
+
+**len(owoce)** to wywołanie wbudowanej funkcji. Zwraca liczbę elementów listy.`,
         codeExample: `liczby = [1, 2, 3, 4, 5]
 
 print(liczby[0])    # 1
@@ -556,7 +561,7 @@ for n in liczby:
           {
             id: "lst-q2",
             type: "fill",
-            prompt: "Dodaj element 'python' do listy:",
+            prompt: "Dodaj napis 'python' jako jeden element na końcu listy.",
             fillTemplate: "jezyki = ['java', 'c++']\njezyki._____(\"python\")",
             correctFill: ["append"],
             explanation: ".append() dodaje element na koniec listy.",
@@ -632,7 +637,7 @@ for klucz, wartosc in gracz.items():
             prompt: "Utwórz słownik z kluczem 'kolor' i wartością 'niebieski':",
             fillTemplate: "d = {\"kolor\": _____}",
             correctFill: ['"niebieski"', "'niebieski'"],
-            explanation: "Wartość tekstowa musi być ujęta w cudzysłów.",
+            explanation: "Napis możesz zapisać w apostrofach lub w cudzysłowie.",
             xp: 15,
           },
         ],
@@ -665,7 +670,8 @@ class Samochod:
         return f"{self.marka} ({self.rok})"
 \`\`\`
 
-- **__init__** — konstruktor (wywołany przy tworzeniu obiektu)
+- **__new__** tworzy instancję klasy.
+- **__init__** ustawia początkowy stan utworzonej instancji.
 - **self** — odniesienie do bieżącego obiektu
 - **Metoda** — funkcja wewnątrz klasy`,
         codeExample: `class Gracz:
@@ -676,20 +682,19 @@ class Samochod:
     
     def zdobadz_xp(self, ilosc):
         self.xp += ilosc
-        if self.xp >= 100:
+        while self.xp >= 100:
             self.poziom += 1
-            self.xp = 0
-            print(f"LEVEL UP! Poziom {self.poziom}!")
+            self.xp -= 100
 
 g = Gracz("PyHero")
-g.zdobadz_xp(50)
-print(g.nick, g.xp)`,
+g.zdobadz_xp(250)
+print(g.nick, g.poziom, g.xp)  # PyHero 3 50`,
         questions: [
           {
             id: "cls-q1",
             type: "quiz",
-            prompt: "Jaka metoda jest wywoływana automatycznie przy tworzeniu obiektu?",
-            explanation: "__init__ to konstruktor — inicjalizuje nowy obiekt.",
+            prompt: "Która metoda ustawia stan początkowy już utworzonej instancji?",
+            explanation: "__new__ tworzy instancję, a __init__ ją inicjalizuje, np. ustawia wartość self.nick.",
             options: [
               { id: "a", text: "__start__", correct: false },
               { id: "b", text: "__create__", correct: false },
@@ -701,7 +706,7 @@ print(g.nick, g.xp)`,
           {
             id: "cls-q2",
             type: "quiz",
-            prompt: "Co oznacza parametr 'self' w metodzie klasy?",
+            prompt: "Co oznacza parametr 'self' w metodzie instancji?",
             explanation: "self odnosi się do konkretnego obiektu (instancji) klasy.",
             options: [
               { id: "a", text: "Nazwę klasy", correct: false },
@@ -742,7 +747,7 @@ class Pies(Zwierze):  # dziedziczy po Zwierze
         return "Hau!"
 \`\`\`
 
-**super()** — wywołuje metodę klasy nadrzędnej.`,
+**super()** pozwala odwołać się do metod klasy bazowej. W przykładzie Wojownik używa **super().__init__(imie, hp)**, aby ustawić odziedziczone atrybuty.`,
         codeExample: `class Postac:
     def __init__(self, imie, hp):
         self.imie = imie
@@ -779,11 +784,11 @@ print(w.atak())`,
           {
             id: "inh-q2",
             type: "quiz",
-            prompt: "Do czego służy super().__init__()?",
-            explanation: "super().__init__() wywołuje konstruktor klasy nadrzędnej — inicjalizuje jej atrybuty.",
+            prompt: "Co robi super().__init__(imie, hp) w klasie Wojownik z przykładu?",
+            explanation: "Metoda __init__ klasy Postac ustawia imie i hp w tworzonej instancji Wojownika.",
             options: [
               { id: "a", text: "Tworzy nową klasę", correct: false },
-              { id: "b", text: "Wywołuje konstruktor klasy nadrzędnej", correct: true },
+              { id: "b", text: "Wywołuje metodę __init__ klasy Postac", correct: true },
               { id: "c", text: "Usuwa obiekt", correct: false },
               { id: "d", text: "Sprawdza typ obiektu", correct: false },
             ],
@@ -794,15 +799,15 @@ print(w.atak())`,
     ],
   },
   // ═══════════════════════════════════════════════════════════
-  // CHAPTER: Pętle i iteracje (new lessons)
+  // CHAPTER: Powtórka i praktyka
   // ═══════════════════════════════════════════════════════════
   {
     id: "loops-advanced",
-    title: "Pętle i iteracje",
-    description: "For, while i sterowanie przepływem",
+    title: "Powtórka i praktyka",
+    description: "Pętle, funkcje i przetwarzanie tekstu",
     color: "#06b6d4",
     accent: "#0891b2",
-    level: "beginner" as const,
+    level: "intermediate",
     icon: "🔄",
     lessons: [
       {
@@ -812,7 +817,7 @@ print(w.atak())`,
         icon: "🔁",
         theory: `Pętla **for** pozwala wykonać kod wielokrotnie — dla każdego elementu listy lub zakresu.
 
-Funkcja **range(n)** tworzy zakres liczb od 0 do n-1.
+Dla dodatniej liczby całkowitej n zakres **range(n)** obejmuje liczby od 0 do n-1. Możesz też wskazać początek. Zakres **range(2, 5)** obejmuje 2, 3 i 4.
 
 **for i in range(3):** wykona ciało pętli 3 razy (i = 0, 1, 2).`,
         codeExample: `for i in range(3):
@@ -825,7 +830,7 @@ for owoc in owoce:
           {
             id: "for-q1",
             type: "quiz" as const,
-            prompt: "Co wypisze ten kod?\n\nfor i in range(3):\n    print(i)",
+            prompt: "Jakie liczby wypisze pętla w kolejnych wierszach?\n\nfor i in range(3):\n    print(i)",
             explanation: "range(3) tworzy zakres 0, 1, 2. Pętla wypisuje każdą wartość.",
             options: [
               { id: "a", text: "1, 2, 3", correct: false },
@@ -839,7 +844,7 @@ for owoc in owoce:
             id: "for-q2",
             type: "fill" as const,
             prompt: "Uzupełnij pętlę, która iteruje po liście:",
-            fillTemplate: "_____ owoc in owoce:",
+            fillTemplate: "owoce = ['kiwi', 'banan']\n_____ owoc in owoce:\n    print(owoc)",
             correctFill: ["for"],
             explanation: "Słowo kluczowe 'for' rozpoczyna pętlę iterującą po elementach kolekcji.",
             xp: 10,
@@ -874,13 +879,13 @@ for owoc in owoce:
       {
         id: "while-loops",
         title: "Pętla while",
-        description: "Powtarzaj dopóki warunek jest spełniony",
+        description: "Powtarzaj, dopóki warunek jest spełniony",
         icon: "⏳",
         theory: `Pętla **while** wykonuje kod tak długo, jak warunek jest prawdziwy.
 
 Warunek jest sprawdzany **przed** każdym wykonaniem ciała pętli.
 
-UWAGA: Pętla while bez zmiany warunku wewnątrz tworzy **pętlę nieskończoną**!`,
+Jeśli warunek jest stale prawdziwy i nic nie przerywa pętli, powstaje **pętla nieskończona**. W przykładzie licznik rośnie w każdym kroku, aż osiąga 3.`,
         codeExample: `licznik = 0
 while licznik < 3:
     print(licznik)
@@ -890,8 +895,8 @@ while licznik < 3:
           {
             id: "wh-q1",
             type: "quiz" as const,
-            prompt: "Co wypisze ten kod?\n\nx = 5\nwhile x > 3:\n    print(x)\n    x -= 1",
-            explanation: "x zaczyna od 5. Pętla działa dla x=5 (wypisuje 5), x=4 (wypisuje 4), x=3 jest fałszem — koniec.",
+            prompt: "Jakie liczby wypisze pętla w kolejnych wierszach?\n\nx = 5\nwhile x > 3:\n    print(x)\n    x -= 1",
+            explanation: "Pętla wypisuje 5 i 4. Gdy x wynosi 3, porównanie 3 > 3 daje False i pętla się kończy.",
             options: [
               { id: "a", text: "5, 4, 3", correct: false },
               { id: "b", text: "5, 4", correct: true },
@@ -903,17 +908,17 @@ while licznik < 3:
           {
             id: "wh-q2",
             type: "fill" as const,
-            prompt: "Uzupełnij pętlę while:",
-            fillTemplate: "while x _____ 10:",
-            correctFill: ["<", "< "],
-            explanation: "Operator < (mniejszy niż) sprawdza warunek. Pętla działa dopóki x jest mniejsze od 10.",
+            prompt: "Wstaw operator oznaczający, że x jest mniejsze od 10.",
+            fillTemplate: "x = 7\nwhile x _____ 10:\n    print(x)\n    x += 1",
+            correctFill: ["<"],
+            explanation: "Warunek x < 10 jest prawdziwy dla 7, 8 i 9. Gdy x osiągnie 10, pętla się zakończy.",
             xp: 10,
           },
           {
             id: "wh-q3",
             type: "quiz" as const,
-            prompt: "Co się stanie, jeśli warunek while nigdy nie stanie się fałszem?",
-            explanation: "Pętla nieskończona zawiesza program. Zawsze zadbaj o to, żeby warunek mógł zostać fałszem — np. przez inkrementację zmiennej.",
+            prompt: "Co się stanie, jeśli warunek while zawsze jest prawdziwy i nic innego nie przerywa pętli?",
+            explanation: "Python nie ustala limitu powtórzeń. Pętla może się zakończyć np. po zmianie warunku na False lub wykonaniu instrukcji break.",
             options: [
               { id: "a", text: "Program się zatrzyma po 100 iteracjach", correct: false },
               { id: "b", text: "Pętla nigdy się nie skończy (nieskończona pętla)", correct: true },
@@ -925,7 +930,7 @@ while licznik < 3:
           {
             id: "wh-q4",
             type: "order" as const,
-            prompt: "Ułóż poprawną pętlę while:",
+            prompt: "Ułóż pętlę while, która wypisze kolejno 1, 2 i 3, każdą liczbę w osobnym wierszu.",
             orderLines: [
               "n = 1",
               "while n <= 3:",
@@ -933,55 +938,55 @@ while licznik < 3:
               "    n += 1",
             ],
             correctOrder: [0, 1, 2, 3],
-            explanation: "Najpierw inicjalizacja zmiennej, potem warunek while, ciało pętli, a na końcu inkrementacja — żeby pętla kiedyś się skończyła.",
+            explanation: "Najpierw ustaw n na 1. W ciele pętli wypisz n przed zwiększeniem go o jeden. Odwrotna kolejność dałaby 2, 3 i 4.",
             xp: 15,
           },
         ],
       },
       {
         id: "functions-basic",
-        title: "Funkcje — podstawy",
-        description: "Definiuj i wywołuj własne funkcje",
+        title: "Funkcje w praktyce",
+        description: "Kiedy wypisać wynik, a kiedy go zwrócić?",
         icon: "⚙️",
-        theory: `**Funkcja** to nazwany blok kodu, który możesz uruchamiać wielokrotnie.
+        theory: `**print()** wyświetla wynik na ekranie. Jeśli funkcja kończy się bez instrukcji return, Python zwraca z niej wartość **None**.
 
-Definicja: **def nazwa_funkcji():** — po dwukropku wcięty blok kodu.
-
-Wywołanie: **nazwa_funkcji()** — nawiasy są obowiązkowe!`,
+**return** kończy działanie funkcji i przekazuje wynik do miejsca, gdzie ją wywołano. Możesz ten wynik zapisać w zmiennej lub użyć w obliczeniach.`,
         codeExample: `def przywitaj():
     print("Witaj, Pythonisto!")
 
 def dodaj(a, b):
     return a + b
 
-przywitaj()      # Wywołanie
-wynik = dodaj(3, 4)  # wynik = 7`,
+odpowiedz = przywitaj()  # Witaj, Pythonisto!
+print(odpowiedz)        # None
+wynik = dodaj(3, 4)
+print(wynik + 1)        # 8`,
         questions: [
           {
-            id: "fn-q1",
-            type: "quiz" as const,
-            prompt: "Jakim słowem kluczowym definiujemy funkcję w Pythonie?",
-            explanation: "'def' (od 'define') to słowo kluczowe do definicji funkcji. Zawsze poprzedza nazwę funkcji.",
+            id: "fn-review-q1",
+            type: "quiz",
+            prompt: "Jaką wartość otrzyma zmienna wynik?\n\ndef pokaz():\n    print(7)\n\nwynik = pokaz()",
+            explanation: "Funkcja pokaz wypisuje 7, ale kończy się bez return. Do zmiennej wynik trafia None.",
             options: [
-              { id: "a", text: "function", correct: false },
-              { id: "b", text: "func", correct: false },
-              { id: "c", text: "def", correct: true },
-              { id: "d", text: "define", correct: false },
+              { id: "a", text: "None", correct: true },
+              { id: "b", text: "7", correct: false },
+              { id: "c", text: "'7'", correct: false },
+              { id: "d", text: "0", correct: false },
             ],
             xp: 10,
           },
           {
-            id: "fn-q2",
-            type: "fill" as const,
-            prompt: "Uzupełnij definicję funkcji:",
-            fillTemplate: "_____ powitanie():",
-            correctFill: ["def"],
-            explanation: "'def' rozpoczyna definicję funkcji. Następuje po nim nazwa, nawiasy i dwukropek.",
+            id: "fn-review-q2",
+            type: "fill",
+            prompt: "Wstaw słowo kluczowe, które zwróci liczbę punktów po dodaniu premii.",
+            fillTemplate: "def premia(x):\n    _____ x + 5\n\nprint(premia(10))",
+            correctFill: ["return"],
+            explanation: "return przekazuje wynik obliczenia do miejsca wywołania. Funkcja print wypisze 15.",
             xp: 10,
           },
           {
-            id: "fn-q3",
-            type: "quiz" as const,
+            id: "fn-review-q3",
+            type: "quiz",
             prompt: "Co zwróci ta funkcja?\n\ndef podwoj(x):\n    return x * 2\n\nprint(podwoj(5))",
             explanation: "Funkcja mnoży x przez 2. Dla x=5: 5*2=10. Instrukcja return zwraca wartość.",
             options: [
@@ -1015,10 +1020,12 @@ wynik = dodaj(3, 4)  # wynik = 7`,
         icon: "📝",
         theory: `Łańcuchy tekstowe (strings) mają wbudowane **metody** — funkcje przypisane do obiektu.
 
-**upper()** — zamienia na wielkie litery
-**lower()** — zamienia na małe litery
-**len()** — zwraca długość łańcucha
-**strip()** — usuwa białe znaki z początku i końca`,
+Metody zwracają nowy napis bez zmieniania oryginału.
+- **tekst.upper()** zamienia litery na wielkie.
+- **tekst.lower()** zamienia litery na małe.
+- **tekst.strip()** usuwa białe znaki z początku i końca.
+
+**len(tekst)** to wywołanie funkcji wbudowanej. Zwraca długość napisu, wliczając spacje.`,
         codeExample: `tekst = "  Python  "
 print(tekst.upper())   # "  PYTHON  "
 print(tekst.strip())   # "Python"

@@ -1,14 +1,16 @@
 {
   "name": "rest-express",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "NODE_ENV=development tsx server/index.ts",
-    "build": "tsx script/build.ts",
+    "dev": "NODE_ENV=development node --import tsx server/index.ts",
+    "build": "node --import tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:browser": "python3 tests/browser.py"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",

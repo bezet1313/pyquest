@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { curriculum, getTotalLessons } from "@/data/curriculum";
-import { getPlayerId, clearPlayer } from "@/lib/player";
-import type { Player } from "@shared/schema";
+import { clearProgress, clearPlayer } from "@/lib/player";
+import { XP_PER_LEVEL, MAX_LEVEL } from "@shared/game";
+import { PlayerStatus, usePlayer } from "@/components/PlayerStatus";
 
 function getLevelTitle(level: number) {
   if (level >= 10) return "Legendarny Arcymag";
@@ -17,50 +18,36 @@ function getLevelTitle(level: number) {
 
 export default function Profile() {
   const [, navigate] = useLocation();
-  const playerId = getPlayerId();
+  const { data: player, error, refetch } = usePlayer();
   const qc = useQueryClient();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetDone, setResetDone] = useState(false);
 
-  const { data: player } = useQuery<Player>({
-    queryKey: ["/api/players", playerId],
-    queryFn: () => api.getPlayer(playerId!),
-    enabled: !!playerId,
-  });
-
-  // Reset progress — clears server-side completed lessons and XP
   const resetProgress = useMutation({
-    mutationFn: () =>
-      api.updatePlayer(playerId!, {
-        totalXp: 0,
-        level: 1,
-        streak: 0,
-        completedLessons: "[]",
-        lastActiveDate: null,
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["/api/players"] });
+    mutationFn: (id: number) => api.resetPlayer(id),
+    onSuccess: updated => {
+      clearProgress(updated.id);
+      qc.setQueryData(["/api/players", updated.id], updated);
+      qc.invalidateQueries({ queryKey: ["/api/players"], exact: true });
       qc.invalidateQueries({ queryKey: ["/api/progress"] });
       setShowResetConfirm(false);
       setResetDone(true);
     },
   });
 
-  // Full new game — wipes player identity too
+  if (!player) return <PlayerStatus error={error} retry={refetch} />;
   const handleNewGame = () => {
+    if (!window.confirm("Odłączyć tę postać? Bez logowania nie przywrócisz jej z poziomu gry. Postać pozostanie w rankingu.")) return;
     clearPlayer();
     navigate("/");
-    // Force a full reload so Home shows onboarding
-    window.location.hash = "/";
-    window.location.reload();
   };
 
   const completedIds: string[] = player ? JSON.parse(player.completedLessons || "[]") : [];
   const totalLessons = getTotalLessons();
   const lvl = player?.level ?? 1;
-  const xpInLevel = (player?.totalXp ?? 0) % 200;
-  const xpToNext = 200 - xpInLevel;
-  const xpProgress = (xpInLevel / 200) * 100;
+  const xpInLevel = (player?.totalXp ?? 0) % XP_PER_LEVEL;
+  const xpToNext = XP_PER_LEVEL - xpInLevel;
+  const xpProgress = lvl >= MAX_LEVEL ? 100 : (xpInLevel / XP_PER_LEVEL) * 100;
 
   return (
     <div className="app-shell">
@@ -78,12 +65,13 @@ export default function Profile() {
               <div className="confirm-icon">⚠️</div>
               <h3 className="confirm-title">Zresetować postęp?</h3>
               <p className="confirm-body">
-                Twoje XP, poziom i ukończone sale zostaną wyzerowane. Postać pozostaje — tylko postęp nauki zniknie.
+                Utracisz XP, passę, zaliczenia, historię prób i szkice. Imię oraz klasa postaci pozostaną bez zmian.
               </p>
+              {resetProgress.isError && <p role="alert">Reset nie został potwierdzony. Spróbuj ponownie.</p>}
               <div className="confirm-actions">
                 <button
                   className="btn-danger"
-                  onClick={() => resetProgress.mutate()}
+                  onClick={() => resetProgress.mutate(player.id)}
                   disabled={resetProgress.isPending}
                   data-testid="button-confirm-reset"
                 >
@@ -91,6 +79,7 @@ export default function Profile() {
                 </button>
                 <button
                   className="btn-secondary"
+                  disabled={resetProgress.isPending}
                   onClick={() => setShowResetConfirm(false)}
                   data-testid="button-cancel-reset"
                 >
@@ -117,7 +106,7 @@ export default function Profile() {
         <div className="xp-bar-card">
           <div className="xp-bar-header">
             <span style={{ color: "var(--color-primary)" }}>⚡ {player?.totalXp ?? 0} XP łącznie</span>
-            <span className="xp-to-next">{xpToNext} XP do poz. {lvl + 1}</span>
+            <span className="xp-to-next">{lvl >= MAX_LEVEL ? "Najwyższy poziom" : `${xpToNext} XP do poz. ${lvl + 1}`}</span>
           </div>
           <div className="xp-bar-bg">
             <div className="xp-bar-fill" style={{ width: `${xpProgress}%` }} />
@@ -188,8 +177,8 @@ export default function Profile() {
           <div className="danger-divider" />
           <div className="danger-row">
             <div className="danger-info">
-              <span className="danger-title">Zacznij zupełnie od nowa</span>
-              <span className="danger-desc">Usuwa postać i cały postęp. Wrócisz do ekranu tworzenia bohatera.</span>
+              <span className="danger-title">Utwórz inną postać</span>
+              <span className="danger-desc">Odłącza postać na tym urządzeniu. Jej wyniki pozostają w rankingu.</span>
             </div>
             <button
               className="btn-danger-outline"

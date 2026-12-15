@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { curriculum, getTotalLessons, getLessonById } from "@/data/curriculum";
-import { getPlayerId, setPlayerId, clearPlayer, getLastLesson, clearLastLesson, getStreak, getDailyCount } from "@/lib/player";
-import type { Player } from "@shared/schema";
+import { setPlayerId, getLastLesson, clearLastLesson } from "@/lib/player";
+import { usePlayer, PlayerStatus } from "@/components/PlayerStatus";
 
 const CLASSES = [
   { emoji: "⚔️", name: "Wojownik" },
@@ -31,166 +31,31 @@ function DungeonLogo({ size = 40 }: { size?: number }) {
   );
 }
 
-type Screen = "loading" | "resume" | "onboarding" | "home";
-
 export default function Home() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
 
-  const [screen, setScreen] = useState<Screen>("loading");
-  const [playerId, setLocalPlayerId] = useState<number | null>(null);
+  const { data: player, isLoading, error, refetch } = usePlayer();
   const [playerName, setPlayerName] = useState("");
   const [selectedClass, setSelectedClass] = useState(0);
 
-  // Detect saved session on mount
-  useEffect(() => {
-    const saved = getPlayerId();
-    if (saved) {
-      setLocalPlayerId(saved);
-      setScreen("resume");
-    } else {
-      setScreen("onboarding");
-    }
-  }, []);
-
-  const { data: player, isLoading: playerLoading } = useQuery<Player>({
-    queryKey: ["/api/players", playerId],
-    queryFn: () => api.getPlayer(playerId!),
-    enabled: !!playerId && screen !== "onboarding",
-  });
-
-  // Once player loads after resume, go to home
-  useEffect(() => {
-    if (screen === "resume" && player) {
-      setScreen("home");
-    }
-    // If player not found (e.g. DB reset), fall back to onboarding
-    if (screen === "resume" && !playerLoading && !player && playerId) {
-      clearPlayer();
-      setLocalPlayerId(null);
-      setScreen("onboarding");
-    }
-  }, [player, playerLoading, screen]);
-
   const createPlayer = useMutation({
     mutationFn: (data: { name: string; avatar: string }) => api.createPlayer(data),
-    onSuccess: (p: Player) => {
+    onSuccess: p => {
       setPlayerId(p.id);
-      setLocalPlayerId(p.id);
       clearLastLesson();
-      qc.invalidateQueries({ queryKey: ["/api/players"] });
-      setScreen("home");
+      qc.setQueryData(["/api/players", p.id], p);
+      qc.invalidateQueries({ queryKey: ["/api/players"], exact: true });
     },
   });
-
-  const handleNewGame = () => {
-    clearPlayer();
-    setLocalPlayerId(null);
-    setPlayerName("");
-    setSelectedClass(0);
-    setScreen("onboarding");
-  };
+  if (isLoading || (error && !player)) return <PlayerStatus error={error} retry={refetch} />;
 
   const lastLesson = getLastLesson();
   const completedIds: string[] = player ? JSON.parse(player.completedLessons || "[]") : [];
   const totalLessons = getTotalLessons();
   const progress = totalLessons > 0 ? Math.round((completedIds.length / totalLessons) * 100) : 0;
 
-  // ── INITIAL LOADING ──────────────────────────────────────────────
-  if (screen === "loading") {
-    return (
-      <div className="loading-screen">
-        <div className="snake-loader">🔥</div>
-        <p style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-xs)", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-          Otwieramy bramy lochu...
-        </p>
-      </div>
-    );
-  }
-
-  // ── RESUME SCREEN ────────────────────────────────────────────────
-  if (screen === "resume") {
-    return (
-      <div className="onboarding-overlay">
-        <div className="onboarding-card">
-          <div className="onboarding-logo"><DungeonLogo size={64} /></div>
-          <div className="onboarding-eyebrow">✦ Witaj ponownie ✦</div>
-          <h1>PyQuest</h1>
-
-          {playerLoading ? (
-            <div style={{ color: "var(--color-text-muted)", fontStyle: "italic", fontSize: "var(--text-sm)" }}>
-              <div className="snake-loader" style={{ fontSize: "1.5rem" }}>🔥</div>
-              Ładuję Twoją postać...
-            </div>
-          ) : player ? (
-            <>
-              {/* Player summary */}
-              <div className="resume-card">
-                <div className="resume-avatar">{player.avatar}</div>
-                <div className="resume-info">
-                  <div className="resume-name">{player.name}</div>
-                  <div className="resume-meta">Poziom {player.level} · {player.totalXp} XP</div>
-                  <div className="resume-progress-bar">
-                    <div className="resume-progress-fill" style={{ width: `${progress}%` }} />
-                  </div>
-                  <div className="resume-meta">{completedIds.length}/{totalLessons} sal ukończonych</div>
-                </div>
-              </div>
-
-              {/* Last lesson shortcut */}
-              {lastLesson && (() => {
-                const found = getLessonById(lastLesson.lessonId);
-                return found ? (
-                  <div className="last-lesson-hint">
-                    <span>📍 Ostatnia sala:</span>
-                    <strong>{found.lesson.icon} {found.lesson.title}</strong>
-                  </div>
-                ) : null;
-              })()}
-
-              <div className="resume-actions">
-                {lastLesson ? (
-                  <button
-                    className="btn-primary"
-                    onClick={() => navigate(`/lesson/${lastLesson.lessonId}`)}
-                    data-testid="button-resume-lesson"
-                  >
-                    ⚔ Wznów ostatnią salę
-                  </button>
-                ) : (
-                  <button
-                    className="btn-primary"
-                    onClick={() => setScreen("home")}
-                    data-testid="button-continue"
-                  >
-                    ⚔ Kontynuuj przygodę
-                  </button>
-                )}
-                <button
-                  className="btn-primary"
-                  onClick={() => setScreen("home")}
-                  style={{ background: "rgba(201,150,42,0.1)", border: "1px solid rgba(201,150,42,0.3)", color: "var(--color-primary)", boxShadow: "none" }}
-                  data-testid="button-go-home"
-                >
-                  🗺 Mapa lochu
-                </button>
-                <button
-                  className="btn-new-game"
-                  onClick={handleNewGame}
-                  data-testid="button-new-game"
-                >
-                  ↺ Zacznij od początku
-                </button>
-              </div>
-            </>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-
-  // ── ONBOARDING ───────────────────────────────────────────────────
-  if (screen === "onboarding") {
+  if (!player) {
     return (
       <div className="onboarding-overlay">
         <div className="onboarding-card">
@@ -220,13 +85,15 @@ export default function Home() {
           <input
             className="name-input"
             type="text"
+            maxLength={64}
             placeholder="Imię bohatera..."
             value={playerName}
             onChange={(e) => setPlayerName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && playerName.trim()) createPlayer.mutate({ name: playerName.trim(), avatar: CLASSES[selectedClass].emoji }); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !createPlayer.isPending && playerName.trim()) createPlayer.mutate({ name: playerName.trim(), avatar: CLASSES[selectedClass].emoji }); }}
             data-testid="input-name"
             autoFocus
           />
+          {createPlayer.isError && <p role="alert">Nie udało się utworzyć postaci. Spróbuj ponownie.</p>}
           <button
             className="btn-primary"
             disabled={!playerName.trim() || createPlayer.isPending}
@@ -242,8 +109,8 @@ export default function Home() {
 
   // ── HOME ─────────────────────────────────────────────────────────
   const levelMap: Record<string, string> = { beginner: "Nowicjusz", intermediate: "Adept", advanced: "Mistrz" };
-  const localStreak = getStreak();
-  const dailyCount = getDailyCount();
+  const streak = player.streak;
+  const dailyCount = player.dailyCount ?? 0;
 
   return (
     <div className="app-shell">
@@ -264,14 +131,14 @@ export default function Home() {
         {lastLesson && (() => {
           const found = getLessonById(lastLesson.lessonId);
           return found ? (
-            <div className="resume-banner" onClick={() => navigate(`/lesson/${lastLesson.lessonId}`)} role="button" data-testid="banner-resume">
+            <button className="resume-banner" onClick={() => navigate(`/lesson/${lastLesson.lessonId}`)} data-testid="banner-resume">
               <span className="resume-banner-icon">📍</span>
               <div className="resume-banner-text">
-                <span className="resume-banner-label">Kontynuuj gdzie skończyłeś</span>
+                <span className="resume-banner-label">Wznów lekcję</span>
                 <span className="resume-banner-lesson">{found.lesson.icon} {found.lesson.title} — {found.chapter.title}</span>
               </div>
               <span className="resume-banner-arrow">→</span>
-            </div>
+            </button>
           ) : null;
         })()}
 
@@ -282,11 +149,11 @@ export default function Home() {
             <p className="hero-sub">Poziom {player?.level} · {completedIds.length}/{totalLessons} skarbów zdobytych</p>
           <div className="daily-goal-row">
             <div className={`daily-goal-chip ${dailyCount >= 1 ? "daily-done" : ""}`}>
-              {dailyCount >= 1 ? `✓ Dziś: ${dailyCount} ${dailyCount === 1 ? "lekcja" : "lekcje"} ukończona` : "Cel dzienny: 1 lekcja"}
+              {dailyCount >= 1 ? `✓ Ukończone dziś: ${dailyCount}` : "Cel dzienny: 1 lekcja"}
             </div>
-            {localStreak > 0 && (
+            {streak > 0 && (
               <div className="streak-chip-home">
-                🔥 Passa: {localStreak} {localStreak === 1 ? "dzień" : "dni"}
+                🔥 Passa: {streak} {streak === 1 ? "dzień" : "dni"}
               </div>
             )}
           </div>
