@@ -1,6 +1,6 @@
 import { index, sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import type { Receipt } from "./game";
+import { MAX_STDOUT_LENGTH, type Receipt } from "./game";
 
 export const players = sqliteTable("players", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -42,6 +42,10 @@ export const submitAttemptSchema = z.object({
   answers: z.array(z.union([
     z.string().max(2048),
     z.array(z.number().int().nonnegative()).max(100),
+    z.object({
+      stdout: z.string().max(MAX_STDOUT_LENGTH),
+      failed: z.boolean(),
+    }).strict(),
   ])).min(1).max(100),
 }).strict();
 

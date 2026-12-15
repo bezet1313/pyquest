@@ -97,7 +97,7 @@ print(2 + 2)`,
           {
             id: "hw-q3",
             type: "code",
-            prompt: "Wypisz imię Ala bez kropki i dodatkowych spacji. W jednym wierszu wywołaj print() z jednym napisem w apostrofach lub cudzysłowie.",
+            prompt: "Wypisz imię Ala bez kropki i dodatkowych spacji. Możesz użyć kilku wierszy kodu. Liczy się wynik programu.",
             codeTemplate: "",
             expectedOutput: "Ala",
             hint: "Na przykład print('Ola') wypisuje Ola. Sprawdź pierwszą literę imienia.",

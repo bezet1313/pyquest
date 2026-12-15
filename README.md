@@ -1,10 +1,10 @@
-# PyQuest 1.1
+# PyQuest 1.2
 
 Polskojęzyczna gra do nauki podstaw Pythona w klimacie lochów. Interfejs wykorzystuje React, Vite i TypeScript. Wersja webowa zapisuje wyniki przez Express i SQLite. Adapter lokalny korzysta z localStorage w środowisku oznaczonym jako natywne.
 
 ## Uruchomienie
 
-Zalecane środowisko to Node.js 22 LTS lub 24 oraz Python 3 do testowania materiałów. Użyj npm i zainstaluj zależności z pliku blokady.
+Zalecane środowisko to Node.js 22 LTS lub 24 oraz Python 3.9 lub nowszy do testowania materiałów. Użyj npm i zainstaluj zależności z pliku blokady.
 
 ```sh
 npm ci
@@ -18,7 +18,33 @@ npm run build
 npm start
 ```
 
-Baza domyślnie znajduje się w pliku `data.db`. Możesz zmienić jej ścieżkę przez `PYQUEST_DB_PATH`. Przed pierwszym uruchomieniem nowej wersji wykonaj kopię istniejącej bazy przy zatrzymanym serwerze. Uruchomienie tworzy brakującą tabelę prób i indeksy. Zaktualizuj klienta i serwer równocześnie, ponieważ API przyjmuje teraz odpowiedzi z identyfikatorem próby. Starsze klienty muszą odświeżyć stronę.
+Baza domyślnie znajduje się w pliku `data.db`. Możesz zmienić jej ścieżkę przez `PYQUEST_DB_PATH`. Przed pierwszym uruchomieniem nowej wersji wykonaj kopię istniejącej bazy przy zatrzymanym serwerze. Wersja 1.2 korzysta ze schematu 1.1. Zaktualizuj klienta i serwer jednocześnie, ponieważ zmienił się format odpowiedzi programistycznych. Serwer przyjmuje też zapisane próby z 1.1.
+
+## Pracownia Pythona
+
+Na mapie wybierz **Pracownia Pythona**. W menu znajdziesz własny edytor oraz 15 misji z 44 testami. Możesz też otworzyć misję bezpośrednio z lekcji. Na ekranie teorii przycisk **Edytuj i uruchom** pozwala zmieniać przykład z danej lekcji.
+
+1. Wpisz program. Tab zwiększa wcięcie, Shift + Tab je zmniejsza. Escape, a następnie Tab, przenosi fokus poza edytor. Na telefonie użyj przycisków nad kodem.
+2. Jeśli używasz `input()`, rozwiń pole danych wejściowych i wpisz każdą odpowiedź w osobnym wierszu.
+3. **Uruchom** lub Ctrl / ⌘ + Enter wyświetla wynik bez oceny. **Zatrzymaj** przerywa program. Po błędzie sprawdź wskazany wiersz i podpowiedź w konsoli.
+4. W misji kliknij **Sprawdź**. Gra porównuje wydruk lub wartości wyrażeń z oczekiwaniami. Każdy test uruchamia program z nowym słownikiem zmiennych i od początku czyta dane wejściowe. Zobaczysz wynik każdego przypadku i wydruk z pierwszego testu.
+5. Kod i zaliczenia misji są zapisywane lokalnie dla danej postaci. Przykłady z teorii służą do krótkich eksperymentów. Trening nie zużywa serc i nie wpływa na XP, passę ani cel dzienny.
+
+Przykład z misji „Ostatnia mikstura” można rozwiązać na kilka sposobów. Testy wywołują funkcję `ulecz(hp, moc, limit)` dla pięciu zestawów argumentów. Sprawdzają między innymi pustą miksturę i przekroczenie limitu zdrowia. Zwrócenie wyniku przez `return` ma znaczenie, ponieważ samo wypisanie go przez `print` pozostawi wartość `None`.
+
+## Wykonywanie kodu i wersja offline
+
+Kod działa w przeglądarce dzięki Pyodide 0.27.7 z CPythonem 3.12.7. Wersja webowa pobiera około 13,85 MB plików interpretera z serwera gry przy pierwszym wykonaniu. Każde uruchomienie tworzy osobny Web Worker w izolowanej ramce, która nie ma dostępu do danych profilu. Zasoby i bibliotekę standardową dostarcza aplikacja. Pracownia nie obsługuje instalowania pakietów z internetu. Licencje i adresy źródeł zawiera [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
+Limit edytora wynosi 8192 znaki. Inicjalizacja ma osobny limit 60 sekund. Wykonanie całego programu wraz z testami może trwać 3 sekundy. Każdy strumień konsoli mieści do 4096 znaków. Obcięcie wyniku, wyjątek lub przerwanie blokuje zaliczenie. Gra wymaga obsługi WebAssembly, Web Workers i lokalnego przechowywania danych.
+
+Aby utworzyć jeden plik HTML z grą, interpreterem i materiałami, wykonaj poniższe polecenie po instalacji zależności.
+
+```sh
+npm run build:offline
+```
+
+Otwórz `dist/PyQuest_1.2_offline.html` w przeglądarce. Plik działa bez serwera. Korzysta z osobnego lokalnego profilu, a widoczność zapisu może zależeć od przeglądarki i ścieżki pliku. Zmiana urządzenia lub usunięcie danych przeglądarki może spowodować utratę postępu.
 
 ## Kampania
 
@@ -32,7 +58,7 @@ Baza domyślnie znajduje się w pliku `data.db`. Możesz zmienić jej ścieżkę
 | Powtórka i praktyka | for, while, funkcje w praktyce, napisy | 16 |
 
 - Trzy błędy kończą próbę. Zaliczenie wymaga co najmniej dwóch trzecich poprawnych odpowiedzi, czyli 2/2, 2/3 lub 3/4. Zadanie pisania kodu jest obowiązkowe.
-- Pierwsze ćwiczenie z kodem sprawdza składnię pojedynczego wywołania print z literałem Ala. Gra nie wykonuje dowolnych programów użytkownika.
+- W pierwszej lekcji możesz testować kod dowolną liczbę razy. **Zatwierdź** ocenia wykonanie. Program ma wypisać dokładnie `Ala`. Dozwolony jest jeden końcowy znak nowego wiersza. Inne pytania zachowują zasady quizu, uzupełniania luk i porządkowania kodu.
 - Po potwierdzeniu odpowiedzi gracz decyduje, kiedy przejść dalej. Szkic kodu i wcześniej potwierdzone odpowiedzi są przechowywane lokalnie na urządzeniu.
 - Za bezbłędną próbę przysługuje 25% premii. Za kolejną zaliczoną próbę otrzymujesz tylko przyrost względem rekordu XP. Cała kampania daje do 713 XP. Awans następuje co 75 XP do poziomu 10.
 - Dzienny cel zlicza różne zaliczone lekcje w danym dniu według strefy Europe/Warsaw. Ponowienie tej samej próby po utracie połączenia nie nalicza ponownie nagrody.
@@ -43,14 +69,16 @@ Baza domyślnie znajduje się w pliku `data.db`. Możesz zmienić jej ścieżkę
 ```sh
 npm run check
 npm test
-npm run build
+npm run build:offline
 python3 -m pip install playwright
 python3 -m playwright install chromium
 npm run test:browser
 ```
 
-Testy korzystają z odizolowanych baz. Zmienna `PYTHON` wskazuje interpreter dla testów treści w Node. Test przeglądarkowy można też wywołać przez `python tests/browser.py` z opcjonalną zmienną `CHROMIUM_PATH` wskazującą lokalny plik wykonywalny Chromium.
+Testy korzystają z odizolowanych baz. Po kompilacji offline test przeglądarkowy dodatkowo otwiera plik HTML z wyłączoną siecią i sprawdza trwałość zaliczenia po odświeżeniu. Zmienna `PYTHON` wskazuje interpreter dla testów treści w Node. Test przeglądarkowy można też wywołać przez `python tests/browser.py` z opcjonalną zmienną `CHROMIUM_PATH` wskazującą lokalny plik wykonywalny Chromium.
 
 ## Ograniczenia
 
-To wersja do użytku lokalnego lub w zaufanej grupie. Profil jest powiązany z identyfikatorem na urządzeniu. Brakuje logowania i autoryzacji właściciela profilu. Odłączenie postaci nie usuwa jej z rankingu. Reset usuwa postęp i historię danej postaci oraz szkice w bieżącej przeglądarce. Przed publicznym udostępnieniem trzeba dodać kontrolę dostępu i odzyskiwanie konta.
+To wersja do użytku lokalnego lub w zaufanej grupie. W kampanii klient 1.2 wysyła dla pytania programistycznego wynik i informację o błędzie. Serwer oblicza XP, ale ufa przesłanemu wynikowi i sam nie uruchamia kodu gracza. Testy edukacyjne oceniają konkretne przypadki. Nie gwarantują użycia wskazanego algorytmu ani odporności na manipulację. Limit czasu nie ogranicza bezpośrednio zużycia pamięci. Uruchamiaj własne ćwiczenia i znany kod.
+
+Profil jest powiązany z identyfikatorem na urządzeniu. Brakuje logowania i autoryzacji właściciela profilu. Odłączenie postaci nie usuwa jej z rankingu. Reset usuwa postęp i historię danej postaci oraz szkice w bieżącej przeglądarce. Przed publicznym udostępnieniem trzeba dodać kontrolę dostępu i odzyskiwanie konta.

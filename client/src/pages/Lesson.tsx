@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PythonPanel } from "@/components/PythonPanel";
 import { QuestionCard } from "@/components/Questions";
 import { PlayerStatus, usePlayer } from "@/components/PlayerStatus";
 import { getLessonById, type Lesson as LessonData, type Chapter, type Question } from "@/data/curriculum";
@@ -30,6 +31,7 @@ function Theory({ text }: { text: string }) {
 
 function answerText(q: Question, answer: Answer) {
   if (Array.isArray(answer)) return answer.map(id => q.orderLines![id]).join("\n");
+  if (typeof answer !== "string") return answer.failed ? "Błąd lub zbyt długi wynik programu" : answer.stdout || "(brak wyniku)";
   if (q.type === "quiz") return q.options?.find(o => o.id === answer)?.text;
   if (q.type === "fill") return q.fillTemplate?.replace("_____", () => answer);
   return answer;
@@ -65,6 +67,9 @@ function LessonSession({ playerId, chapter, lesson }: {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(() => loadDraft(playerId, lesson.id));
+  const [editing, setEditing] = useState(false);
+  const practice = <button className="lab-link" data-testid="button-mission"
+    onClick={() => navigate(`/lab/${lesson.id}`)}>Ćwicz w pracowni Pythona →</button>;
   const { questions } = lesson;
   const total = questions.reduce((n, q) => n + q.xp, 0);
   const maxXp = total + perfectBonus(total);
@@ -141,11 +146,15 @@ function LessonSession({ playerId, chapter, lesson }: {
             <div className="theory-body">
               <Theory text={lesson.theory} />
               {lesson.codeExample && (
-                <div className="theory-code-block">
-                  <div className="code-label">📜 Zwój z przykładem</div>
-                  <pre className="theory-pre"><code>{lesson.codeExample}</code></pre>
-                </div>
+                editing ? <PythonPanel initialCode={lesson.codeExample} starter={lesson.codeExample} testId="input-example" /> :
+                  <div className="theory-code-block">
+                    <div className="code-label">📜 Zwój z przykładem</div>
+                    <pre className="theory-pre"><code>{lesson.codeExample}</code></pre>
+                    <button className="lab-link" data-testid="button-edit-example"
+                      onClick={() => setEditing(true)}>▷ Edytuj i uruchom</button>
+                  </div>
               )}
+              {practice}
             </div>
             <div className="theory-footer">
               <p className="theory-questions-info">{requirements}</p>
@@ -211,6 +220,7 @@ function LessonSession({ playerId, chapter, lesson }: {
                 <p>{questions[i].explanation}</p>
               </details>)}
             </div>}
+            {practice}
             <div className="complete-actions">
               <button className="btn-secondary" onClick={start} data-testid="button-retry">Ponów walkę</button>
               {result.completed ? (

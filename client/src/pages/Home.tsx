@@ -3,7 +3,8 @@ import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { curriculum, getTotalLessons, getLessonById } from "@/data/curriculum";
-import { setPlayerId, getLastLesson, clearLastLesson } from "@/lib/player";
+import { Terminal } from "lucide-react";
+import { completedMissions, setPlayerId, getLastLesson, clearLastLesson } from "@/lib/player";
 import { usePlayer, PlayerStatus } from "@/components/PlayerStatus";
 
 const CLASSES = [
@@ -172,6 +173,14 @@ export default function Home() {
           </div>
         </section>
 
+        <button className="resume-banner lab-banner" onClick={() => navigate("/lab")} data-testid="button-lab">
+          <Terminal size={24} aria-hidden />
+          <span className="resume-banner-text">
+            <span className="resume-banner-label">Pracownia Pythona</span>
+            <span className="resume-banner-lesson">Własny kod · {completedMissions(player.id).length}/{totalLessons} misji</span>
+          </span>
+          <span aria-hidden>→</span>
+        </button>
         <div className="section-title">Poziomy lochu</div>
         <div className="chapters-grid">
           {curriculum.map((chapter) => {

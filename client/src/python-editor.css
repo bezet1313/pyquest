@@ -1,0 +1,102 @@
+.py-editor {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid #49343e;
+  overflow: hidden;
+  color: #ece3d4;
+  background: #0c090f;
+}
+.py-editor:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-glow);
+}
+.py-editor-bar, .py-editor-bar span, .py-editor-tools {
+  display: flex;
+  align-items: center;
+}
+.py-editor-bar {
+  justify-content: space-between;
+  background: #21171c;
+  border-bottom: 1px solid #38252d;
+  padding-left: 12px;
+  min-height: 36px;
+  font: 500 13px/1.2 var(--font-mono);
+}
+.py-editor-bar span { color: #efc477; gap: 8px; }
+.py-editor-bar small { padding-right: 10px; }
+.py-editor-tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #e6d9cd;
+  border-left: 1px solid #49343e;
+}
+.py-editor-tools button:hover { background: #38252d; }
+.py-editor-tools button:focus-visible { outline-offset: -3px; }
+.py-editor-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: clamp(168px, 28vh, 288px);
+}
+.py-editor-gutter, .py-editor-source {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.py-editor-gutter {
+  background: #151018;
+  color: #a999ab;
+  border-right: 1px solid #2e232d;
+  text-align: right;
+  user-select: none;
+}
+.py-editor-gutter pre { padding: 12px 8px; font: 13px/24px var(--font-mono); }
+.py-editor-source pre,
+.py-editor-source textarea {
+  position: absolute;
+  inset: 0;
+  padding: 12px 10px;
+  margin: 0;
+  border: 0;
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  direction: ltr;
+  text-align: left;
+  letter-spacing: 0;
+  tab-size: 4;
+  font: 400 16px/24px var(--font-mono);
+  font-variant-ligatures: none;
+  font-kerning: none;
+}
+.py-editor-source pre {
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+.py-editor-source textarea {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #f7cb7f;
+  background: transparent;
+  border-radius: 0;
+  resize: none;
+  outline: none;
+  overflow: auto;
+  width: 100%;
+  height: 100%;
+  scrollbar-color: #755e70 #151018;
+}
+.py-editor-source textarea::selection { background: rgb(155 124 231 / 38%); color: transparent; }
+.py-editor-source .py-comment { color: #a999ab; }
+.py-editor-source .py-keyword { color: #c8a9ff; }
+.py-editor-source .py-builtin { color: #81dbe9; }
+.py-editor-source .py-string { color: #a5e8a9; }
+.py-editor-source .py-literal { color: #efbe76; }
+@media (forced-colors: active) {
+  .py-editor-source pre { visibility: hidden; }
+  .py-editor-source textarea { color: CanvasText; -webkit-text-fill-color: CanvasText; }
+}
