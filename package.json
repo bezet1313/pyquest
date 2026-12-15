@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "NODE_ENV=development node --import tsx server/index.ts",
     "build": "node --import tsx script/build.ts",
+    "build:static": "vite build --mode standalone --outDir ../dist/static",
     "build:offline": "npm run build && node --import tsx script/offline.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "db:push": "drizzle-kit push",
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:mobile": "python3 tests/mobile.py",
     "test:browser": "python3 tests/browser.py"
   },
   "dependencies": {

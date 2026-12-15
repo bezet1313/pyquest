@@ -82,3 +82,11 @@ Testy korzystają z odizolowanych baz. Po kompilacji offline test przeglądarkow
 To wersja do użytku lokalnego lub w zaufanej grupie. W kampanii klient 1.2 wysyła dla pytania programistycznego wynik i informację o błędzie. Serwer oblicza XP, ale ufa przesłanemu wynikowi i sam nie uruchamia kodu gracza. Testy edukacyjne oceniają konkretne przypadki. Nie gwarantują użycia wskazanego algorytmu ani odporności na manipulację. Limit czasu nie ogranicza bezpośrednio zużycia pamięci. Uruchamiaj własne ćwiczenia i znany kod.
 
 Profil jest powiązany z identyfikatorem na urządzeniu. Brakuje logowania i autoryzacji właściciela profilu. Odłączenie postaci nie usuwa jej z rankingu. Reset usuwa postęp i historię danej postaci oraz szkice w bieżącej przeglądarce. Przed publicznym udostępnieniem trzeba dodać kontrolę dostępu i odzyskiwanie konta.
+
+## Uruchamianie na iPhonie
+
+Otwórz adres HTTPS gry bezpośrednio w Safari. Podgląd pobranego pliku HTML może nie uruchamiać skryptów. Przy pierwszym wykonaniu kodu pozostaw stronę na pierwszym planie, aż pojawi się wynik.
+
+Do hostingu bez serwera Express służy `npm run build:static`. Wystaw cały katalog `dist/static` przez HTTPS razem z plikami w `assets`. Ta wersja przechowuje postaci, wyniki i szkice w przeglądarce. Inny adres lub inna przeglądarka oznacza osobny zapis. Zachowaj stare dane, jeśli chcesz wrócić do wcześniejszej wersji. Do dystrybucji dołącz `THIRD_PARTY_NOTICES.txt`.
+
+Test mobilny używa WebKit z profilem iPhone 17 Pro. Wymaga aktualnego Playwrighta z tym profilem. Po zbudowaniu wydania statycznego uruchom `python3 -m playwright install webkit` oraz `npm run test:mobile`. Opcjonalnie można ustawić `WEBKIT_PATH`. Test obejmuje widok bez JavaScriptu, dotyk, kolejne uruchomienia Pythona i zapis po odświeżeniu.
